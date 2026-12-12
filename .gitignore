@@ -1,0 +1,23 @@
+# Finance data never enters this public repository.
+*.duckdb
+*.duckdb.wal
+*.csv
+# Synthetic test fixtures only, reviewed before push.
+!fixtures/**/*.csv
+*.json.gz
+*.zip
+*.pdf
+data/
+canonical/
+generations/
+sources/
+inbox/
+read-model/
+*.env
+.env
+.env.*
+secrets/
+credentials/
+node_modules/
+dist/
+.DS_Store
