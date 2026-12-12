@@ -26,3 +26,5 @@ his implementation AI before any code is written.
 - `docs/migration-validation.md` — migration from DuckDB and the checks
   that must pass before cutover.
 - `docs/review-questions.md` — open questions for the reviewer.
+- `docs/platform-restrictions.md` — Muse's machine power and every
+  platform restriction the implementation must design around.

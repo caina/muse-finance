@@ -99,6 +99,15 @@ so splits always sum exactly. See `docs/data-contracts.md`.
 - Synthetic-data Space prototype proving data-push payload size and
   chunk retrieval before real history moves.
 
+## Platform restrictions
+
+Machine power, persistence, hosting, Space, GitHub, Drive, approval,
+channel and rate-limit restrictions are catalogued in
+`docs/platform-restrictions.md`. The design choices above, canonical
+Drive generations, one archive upload per import, chunked agent-push
+into the Space, resumable idempotent pipelines, exist because of
+those restrictions, not by preference.
+
 ## Risks
 
 Torn writes without immutable generations; approval fatigue if
