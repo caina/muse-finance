@@ -28,3 +28,5 @@ his implementation AI before any code is written.
 - `docs/review-questions.md` — open questions for the reviewer.
 - `docs/platform-restrictions.md` — Muse's machine power and every
   platform restriction the implementation must design around.
+- `docs/capabilities.md` — everything Muse can do, mapped to how
+  this project uses it.

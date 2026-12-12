@@ -106,7 +106,9 @@ channel and rate-limit restrictions are catalogued in
 `docs/platform-restrictions.md`. The design choices above, canonical
 Drive generations, one archive upload per import, chunked agent-push
 into the Space, resumable idempotent pipelines, exist because of
-those restrictions, not by preference.
+those restrictions, not by preference. The capabilities the design
+deliberately leans on, analysis, intake, automation, connected
+services and the Space, are catalogued in `docs/capabilities.md`.
 
 ## Risks
 
