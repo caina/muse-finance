@@ -166,10 +166,45 @@ h1 {
 .state.neutral { color: var(--muted); background: #22222b; }
 
 .layout { display: grid; gap: 0; }
+.stack { display: grid; gap: 0; }
 
-/* On a phone the donut is the summary, so it comes before the long list. */
-.chart { order: 1; }
-.list { order: 2; }
+/* On a phone the page is the totals and the donut. The expense list and the
+   income bar chart are desktop-only; they are not rendered there at all. */
+@media (max-width: 899px) {
+  .list,
+  .bars { display: none; }
+}
+
+.bars-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bar-legend {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.bar-legend .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+}
+
+.bar-legend .dot.in { background: var(--good); }
+.bar-legend .dot.out { background: var(--bad); margin-left: 8px; }
+
+.bars svg { display: block; width: 100%; max-width: 32rem; height: auto; margin: 12px auto 0; }
+.bar-in { fill: var(--good); }
+.bar-out { fill: var(--bad); }
+.bar-axis { stroke: var(--line); stroke-width: 1; }
+.bar-label { fill: var(--muted); font-size: 10px; }
 
 .expenses {
   list-style: none;
@@ -343,10 +378,9 @@ h1 {
     align-items: start;
   }
 
-  .list { order: 1; }
-  .chart { order: 2; }
+  .list { display: block; }
 
-  .expenses { max-height: 60vh; overflow-y: auto; }
+  .expenses { max-height: 56vh; overflow-y: auto; }
 
   .chart .donut-wrap svg { width: min(240px, 20vw); }
 }

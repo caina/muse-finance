@@ -104,9 +104,10 @@ Returns the same document for the months stored.
 
 ## The page
 
-One screen, the old app's shape: **totals across the top, the expense list
-on the left, the donut on the right.** Phone stacks it; desktop splits it.
-The same markup serves both, with one breakpoint at 900 px.
+One screen, the old app's shape on desktop: **totals across the top, the
+expense list on the left, the donut and an income-vs-spending bar chart on
+the right.** The phone is deliberately smaller: totals and donut only. One
+breakpoint at 900 px decides which.
 
 ### Top, both layouts
 
@@ -124,14 +125,19 @@ Two columns under the totals row:
   short date (`04 Mar`), merchant with the top-level category underneath,
   amount on the right. The card title shows the count. The list scrolls
   inside its card when the month is long; the page itself does not grow.
-- **Right, the rest: the donut.** Top 6 slices plus "Other", the month's
-  spending in the centre, and a ranked legend (swatch, name, amount, share).
-  Tapping a slice highlights its legend row; no drilldown in v1.
+- **Right: the donut card, and under it the income-vs-spending bar chart.**
+  - The donut: top 6 slices plus "Other", the month's spending in the
+    centre, and a ranked legend (swatch, name, amount, share). Tapping a
+    slice highlights its legend row; no drilldown in v1.
+  - The bars: the last six months ending at the selected month, money in
+    green and money out red, one month label per group, with a small in/out
+    legend. No gridlines, no tooltips.
 
 ### Phone
 
-One column, same order: totals, donut, then the expense list. Thumb-sized
-controls, no hover, no sideways scroll.
+Totals and the donut, nothing else. **The expense list and the bar chart
+are not rendered on a narrow viewport at all** — they are desktop-only, not
+hidden behind a scroll. Thumb-sized controls, no hover, no sideways scroll.
 
 ### Empty states
 
@@ -161,5 +167,6 @@ money, reports library, sharing, export, savings rate, account balance.
   computed that the JSON does not support.
 - The expense list shows every split of the month, and its sum equals the
   month's Out.
-- Desktop shows list left and donut right; a 360 px phone shows one column
-  with no horizontal scroll.
+- Desktop shows the list left, and the donut with the bar chart on the right.
+- A 360 px phone shows the totals and the donut only: no expense list, no
+  bar chart, no horizontal scroll.

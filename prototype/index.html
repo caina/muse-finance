@@ -32,11 +32,21 @@
         <ol id="expenses" class="expenses"></ol>
       </section>
 
-      <section class="card chart" aria-labelledby="chart-title">
-        <h2 id="chart-title" class="card-title">Where the money went</h2>
-        <div id="donut" class="donut-wrap"></div>
-        <ol id="legend" class="legend"></ol>
-      </section>
+      <div class="stack">
+        <section class="card chart" aria-labelledby="chart-title">
+          <h2 id="chart-title" class="card-title">Where the money went</h2>
+          <div id="donut" class="donut-wrap"></div>
+          <ol id="legend" class="legend"></ol>
+        </section>
+
+        <section class="card bars" aria-labelledby="bars-title">
+          <div class="bars-head">
+            <h2 id="bars-title" class="card-title">Income vs spending</h2>
+            <p class="bar-legend"><span class="dot in"></span>in<span class="dot out"></span>out</p>
+          </div>
+          <div id="bars"></div>
+        </section>
+      </div>
     </div>
 
     <footer id="freshness" class="fresh"></footer>

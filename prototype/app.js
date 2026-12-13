@@ -190,6 +190,51 @@ function bindHighlight() {
   })
 }
 
+// Income against spending for the last six months ending at the selected one.
+// Desktop only: the CSS hides this card on a narrow viewport.
+function barLabel(window) {
+  return 'Income and spending: ' + window.map((month) =>
+    monthLabel(month.month) + ', in ' + money(month.inCents, false) +
+    ', out ' + money(Math.abs(month.outCents), false)).join('; ')
+}
+
+function renderBars() {
+  const end = index
+  const window = model.months.slice(Math.max(0, end - 5), end + 1)
+  const peak = Math.max(1, ...window.map((month) =>
+    Math.max(month.inCents, Math.abs(month.outCents))))
+
+  const width = 360
+  const height = 170
+  const base = height - 26
+  const top = 8
+  const slot = width / window.length
+  const barWidth = Math.min(26, slot * 0.3)
+  const gap = 4
+
+  const bars = window.map((month, i) => {
+    const centre = slot * i + slot / 2
+    const inHeight = (month.inCents / peak) * (base - top)
+    const outHeight = (Math.abs(month.outCents) / peak) * (base - top)
+    const left = centre - barWidth - gap / 2
+    const label = MONTH_NAMES[Number(month.month.slice(5, 7)) - 1].slice(0, 3)
+
+    return '<rect class="bar-in" x="' + left + '" y="' + (base - inHeight) +
+        '" width="' + barWidth + '" height="' + inHeight + '" rx="3"></rect>' +
+      '<rect class="bar-out" x="' + (centre + gap / 2) + '" y="' + (base - outHeight) +
+        '" width="' + barWidth + '" height="' + outHeight + '" rx="3"></rect>' +
+      '<text class="bar-label" x="' + centre + '" y="' + (base + 16) +
+        '" text-anchor="middle">' + label + '</text>'
+  }).join('')
+
+  el('bars').innerHTML =
+    '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' +
+      esc(barLabel(window)) + '">' +
+      '<line class="bar-axis" x1="0" y1="' + base + '" x2="' + width + '" y2="' + base + '"></line>' +
+      bars +
+    '</svg>'
+}
+
 function renderFreshness(doc) {
   const first = doc.months[0].month
   const last = doc.months[doc.months.length - 1].month
@@ -217,6 +262,7 @@ function render() {
   renderKpis(month)
   renderExpenses(month)
   renderBreakdown(month)
+  renderBars()
 }
 
 el('prev').addEventListener('click', () => {
