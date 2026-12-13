@@ -141,3 +141,16 @@ The brief says twelve tables but lists roughly nineteen names, and row
 counts per table are unknown. Measure real counts during migration
 planning before fixing chunk sizes and retention. All sizing in this
 plan is parametric until then.
+
+## Graphic JSON contracts
+
+- Each graphic has a fixed, versioned JSON schema in the registry:
+  identifier, parameters, series shape, units in integer cents, and
+  the canonical generation it was compiled from.
+- Cache key is graphic plus parameters plus generation. Compiled
+  graphic JSON is derived and disposable, like the rest of the read
+  model, and is never edited by hand.
+- Compilation tiers, in order of preference: pipeline at import for
+  standard graphics, browser aggregation over the period detail chunk
+  on page access, Space server action if spike tests prove it, and
+  Muse compilation on request for ad hoc graphics. See `space.md`.
