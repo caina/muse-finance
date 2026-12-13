@@ -23,6 +23,9 @@ func validModel() Model {
 			OutCents:   -400,
 			NetCents:   600,
 			Categories: []Category{{Slug: "food", Name: "Food", Cents: -400}},
+			Expenses: []Expense{{
+				Date: "2026-01-05", Merchant: "Shop", Category: "food", AmountCents: -400,
+			}},
 		}},
 	}
 }
@@ -60,6 +63,11 @@ func TestValidateRejects(t *testing.T) {
 			m.Months[0].Categories = append(m.Months[0].Categories, Category{Slug: "food", Name: "Food again", Cents: 0})
 		}},
 		{"empty name", func(m *Model) { m.Months[0].Categories[0].Name = "" }},
+		{"expense date format", func(m *Model) { m.Months[0].Expenses[0].Date = "05.01.2026" }},
+		{"expense date outside month", func(m *Model) { m.Months[0].Expenses[0].Date = "2026-02-01" }},
+		{"expense inflow", func(m *Model) { m.Months[0].Expenses[0].AmountCents = 1 }},
+		{"expense merchant", func(m *Model) { m.Months[0].Expenses[0].Merchant = "" }},
+		{"expense sum", func(m *Model) { m.Months[0].Expenses[0].AmountCents = -399 }},
 	}
 
 	for _, tc := range cases {
@@ -86,7 +94,11 @@ func TestAssembleSortsAndRollsUp(t *testing.T) {
 		{Month: "2026-01", Slug: "food", Name: "Food", Cents: -30},
 	}
 
-	model := Assemble(meta, months, categories)
+	expenses := []ExpenseRow{
+		{Month: "2026-01", Date: "2026-01-09", Merchant: "Shop", Category: "fun", AmountCents: -10},
+		{Month: "2026-01", Date: "2026-01-02", Merchant: "Shop", Category: "food", AmountCents: -30},
+	}
+	model := Assemble(meta, months, categories, expenses)
 
 	if got := []string{model.Months[0].Month, model.Months[1].Month}; got[0] != "2026-01" || got[1] != "2026-02" {
 		t.Fatalf("months not sorted: %v", got)
@@ -95,8 +107,11 @@ func TestAssembleSortsAndRollsUp(t *testing.T) {
 		t.Fatalf("categories not sorted by spend: %+v", model.Months[0].Categories)
 	}
 	// A month with spending but no category rows must render as [] not null.
-	if model.Months[1].Categories == nil {
-		t.Fatal("empty categories must be an empty slice, not null")
+	if model.Months[1].Categories == nil || model.Months[1].Expenses == nil {
+		t.Fatal("empty categories and expenses must be empty slices, not null")
+	}
+	if model.Months[0].Expenses[0].Date != "2026-01-02" {
+		t.Fatalf("expenses not sorted by date: %+v", model.Months[0].Expenses)
 	}
 	if err := Validate(model); err != nil {
 		t.Fatalf("assembled model rejected: %v", err)

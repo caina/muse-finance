@@ -24,6 +24,7 @@ const (
 
 var (
 	monthPattern  = regexp.MustCompile(`^\d{4}-(0[1-9]|1[0-2])$`)
+	datePattern   = regexp.MustCompile(`^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$`)
 	sha256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
@@ -53,6 +54,7 @@ type Month struct {
 	OutCents   int64      `json:"outCents"`
 	NetCents   int64      `json:"netCents"`
 	Categories []Category `json:"categories"`
+	Expenses   []Expense  `json:"expenses"`
 }
 
 // Category is one top-level slice of the spending donut. cents is negative:
@@ -63,7 +65,16 @@ type Category struct {
 	Cents int64  `json:"cents"`
 }
 
-// MonthRow and CategoryRow are the shape the SQL returns, alias for alias.
+// Expense is one line of the month's expense list, the column beside the donut.
+type Expense struct {
+	Date        string `json:"date"`
+	Merchant    string `json:"merchant"`
+	Category    string `json:"category"`
+	AmountCents int64  `json:"amountCents"`
+}
+
+// MonthRow, CategoryRow and ExpenseRow are the shape the SQL returns, alias for
+// alias.
 // Quoted aliases in sql/*.sql keep the camelCase the contract requires.
 type MonthRow struct {
 	Month    string `json:"month"`
@@ -77,6 +88,14 @@ type CategoryRow struct {
 	Slug  string `json:"slug"`
 	Name  string `json:"name"`
 	Cents int64  `json:"cents"`
+}
+
+type ExpenseRow struct {
+	Month       string `json:"month"`
+	Date        string `json:"date"`
+	Merchant    string `json:"merchant"`
+	Category    string `json:"category"`
+	AmountCents int64  `json:"amountCents"`
 }
 
 // Decode reads one strict document: unknown fields are an error, because a
@@ -100,13 +119,23 @@ func Decode(r io.Reader) (Model, error) {
 // Assemble turns the two query results into the document. Missing months are a
 // bug in the SQL, not something to paper over: if a month has spending but no
 // row, Validate will catch the sum mismatch.
-func Assemble(meta Source, months []MonthRow, cats []CategoryRow) Model {
+func Assemble(meta Source, months []MonthRow, cats []CategoryRow, expenses []ExpenseRow) Model {
 	byMonth := make(map[string][]Category, len(months))
 	for _, c := range cats {
 		byMonth[c.Month] = append(byMonth[c.Month], Category{
 			Slug:  c.Slug,
 			Name:  c.Name,
 			Cents: c.Cents,
+		})
+	}
+
+	lines := make(map[string][]Expense, len(months))
+	for _, e := range expenses {
+		lines[e.Month] = append(lines[e.Month], Expense{
+			Date:        e.Date,
+			Merchant:    e.Merchant,
+			Category:    e.Category,
+			AmountCents: e.AmountCents,
 		})
 	}
 
@@ -130,12 +159,24 @@ func Assemble(meta Source, months []MonthRow, cats []CategoryRow) Model {
 		if categories == nil {
 			categories = []Category{}
 		}
+		monthLines := lines[row.Month]
+		sort.Slice(monthLines, func(i, j int) bool {
+			if monthLines[i].Date != monthLines[j].Date {
+				return monthLines[i].Date < monthLines[j].Date
+			}
+			return monthLines[i].AmountCents < monthLines[j].AmountCents
+		})
+		if monthLines == nil {
+			monthLines = []Expense{}
+		}
+
 		model.Months = append(model.Months, Month{
 			Month:      row.Month,
 			InCents:    row.InCents,
 			OutCents:   row.OutCents,
 			NetCents:   row.NetCents,
 			Categories: categories,
+			Expenses:   monthLines,
 		})
 	}
 
@@ -210,6 +251,26 @@ func Validate(m Model) error {
 		}
 		if sum != month.OutCents {
 			return fmt.Errorf("%s: categories sum to %d, outCents is %d", month.Month, sum, month.OutCents)
+		}
+
+		var listed int64
+		for j, expense := range month.Expenses {
+			listed += expense.AmountCents
+			if !datePattern.MatchString(expense.Date) {
+				return fmt.Errorf("%s: expenses[%d].date %q is not YYYY-MM-DD", month.Month, j, expense.Date)
+			}
+			if expense.Date[:7] != month.Month {
+				return fmt.Errorf("%s: expenses[%d].date %q is outside the month", month.Month, j, expense.Date)
+			}
+			if expense.AmountCents >= 0 {
+				return fmt.Errorf("%s: expenses[%d] is not an outflow (%d)", month.Month, j, expense.AmountCents)
+			}
+			if expense.Merchant == "" || expense.Category == "" {
+				return fmt.Errorf("%s: expenses[%d] has an empty merchant or category", month.Month, j)
+			}
+		}
+		if listed != month.OutCents {
+			return fmt.Errorf("%s: expenses sum to %d, outCents is %d", month.Month, listed, month.OutCents)
 		}
 	}
 
