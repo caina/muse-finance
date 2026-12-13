@@ -175,9 +175,15 @@ Two columns under the totals row:
   - The donut: top 6 slices plus "Other", the month's spending in the
     centre, and a ranked legend (swatch, name, amount, share). Tapping a
     slice highlights its legend row; no drilldown in v1.
-  - The bars: the last six months ending at the selected month, money in
-    green and money out red, one month label per group, with a small in/out
-    legend. No gridlines, no tooltips.
+  - **The bars: a vertical grouped bar chart.** One group per month, the
+    last six ending at the selected month. Two vertical bars per group:
+    income in violet `#8b5cf6`, spending in rose `#f43f5e`, about 20 px
+    wide, 3 px radius, 3 px apart. Month labels beneath, three or four
+    dashed hairlines with euro labels down the left, a small in/spending
+    legend above. No tooltips, no hover-only information.
+    It is a bar chart: vertical bars growing from a shared baseline. Not a
+    line, area, stacked or cumulative chart, not a sparkline, and not a list
+    of numbers.
 
 ### Phone
 
