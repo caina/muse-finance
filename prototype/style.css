@@ -224,8 +224,9 @@ h1 {
 .badge.out { color: var(--out); background: rgb(239 68 68 / 12%); }
 .badge.neutral { color: var(--ink-muted); background: var(--surface-raised); }
 
-.layout { display: grid; gap: 0; }
-.stack { display: grid; gap: 0; }
+.layout { display: grid; gap: 14px; }
+.main { display: grid; gap: 0; }
+.columns { display: grid; gap: 0; }
 
 /* A phone shows the totals and the donut. The expense list and the bar chart
    are desktop-only; they are not rendered there at all. */
@@ -504,22 +505,21 @@ h1 {
   .kpi.net .kpi-body { align-items: flex-start; }
 
   .layout {
-    grid-template-columns: minmax(19rem, 23rem) minmax(0, 1fr);
-    gap: 14px;
+    grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
     align-items: start;
   }
 
-  .list { display: flex; grid-column: 1; grid-row: 1; }
-  .summary { display: flex; grid-column: 1; grid-row: 2; }
-  .stack { grid-column: 2; grid-row: 1 / span 2; }
+  .list { display: flex; }
+
+  .columns {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  }
 
   .list .card-body { padding-top: 6px; padding-bottom: 10px; }
 
   .expenses li { padding: 11px 0; }
 
-  .chart .donut-wrap svg { width: min(230px, 16vw); }
-
-  .stack { gap: 0; }
+  .chart .donut-wrap svg { width: min(210px, 13vw); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -143,10 +143,11 @@ not invent a theme; use these values, which are the ones in
 
 ## The page
 
-One screen, the old app's shape on desktop: **totals across the top, the
-expense list and a monthly summary on the left, the donut and an
-income-vs-spending bar chart on the right.** Three cards, and no others:
-**Income vs spending**, **Spending by category**, **Monthly summary**. The phone is deliberately smaller: totals and donut only. One
+One screen, the old app's shape on desktop: **the expense list is a
+full-height column on the left; to its right sit the totals, then the two
+charts and the monthly summary.** Top right is the money, bottom right is
+what it went on. Three chart cards, and no others: **Income vs spending**,
+**Spending by category**, **Monthly summary**. The phone is deliberately smaller: totals and donut only. One
 breakpoint at 900 px decides which.
 
 ### Top, both layouts
@@ -159,31 +160,43 @@ breakpoint at 900 px decides which.
 
 ### Desktop, 900 px and wider
 
-Two columns under the totals row:
+```
++----------------+-----------------------------------------------+
+|                |  Income   |  Expenses  |   Net                |
+|   Expenses     +--------------------------------+--------------+
+|   (list)       |  Income vs spending            |  Monthly     |
+|                +--------------------------------+  summary     |
+|                |  Spending by category          |              |
++----------------+--------------------------------+--------------+
+```
 
-- **Left, fixed 20 to 24 rem: the expense list, then the Monthly summary.**
-  - The list: one line per split, short date (`04 Mar`), merchant with the
-    top-level category underneath, amount on the right. The card header
-    shows the count. The list scrolls inside its card when the month is
-    long; the page itself does not grow.
-  - **Monthly summary**, the old card: Income in green, Expenses in red, a
-    hairline, then Net result signed and coloured by its sign. Below it the
-    savings rate (`net / income`, one decimal, "—" when income is zero) with
-    a progress bar and the caption "Share of income kept" or "Spending
-    exceeded income".
-- **Right: the donut card, and under it the income-vs-spending bar chart.**
-  - The donut: top 6 slices plus "Other", the month's spending in the
-    centre, and a ranked legend (swatch, name, amount, share). Tapping a
-    slice highlights its legend row; no drilldown in v1.
-  - **The bars: a vertical grouped bar chart.** One group per month, the
-    last six ending at the selected month. Two vertical bars per group:
-    income in violet `#8b5cf6`, spending in rose `#f43f5e`, about 20 px
-    wide, 3 px radius, 3 px apart. Month labels beneath, three or four
-    dashed hairlines with euro labels down the left, a small in/spending
-    legend above. No tooltips, no hover-only information.
+- **Left, 18 to 22 rem: the expense list, full height.** One line per split:
+  short date (`04 Mar`), merchant with the top-level category underneath,
+  amount on the right. The card header shows the count. The list scrolls
+  inside its card; the page does not grow with it.
+- **Right, the main area:**
+  - **Top: three totals cards** — Income in green, Expenses in red, Net
+    signed and coloured by its sign with the surplus/deficit badge.
+  - **Below them, two columns, roughly 1.7 to 1:**
+    - the wider one holds **Income vs spending** first, then **Spending by
+      category** underneath;
+    - the narrower one holds **Monthly summary**.
+  - **Spending by category**: top 6 slices plus "Other", the month's
+    spending in the centre, a ranked legend (swatch, name, amount, share).
+    Tapping a slice highlights its legend row; no drilldown in v1.
+  - **Income vs spending: a vertical grouped bar chart.** One group per
+    month, the last six ending at the selected month. Two vertical bars per
+    group: income in violet `#8b5cf6`, spending in rose `#f43f5e`, about
+    20 px wide, 3 px radius, 3 px apart. Month labels beneath, three or
+    four dashed hairlines with euro labels down the left, a small
+    in/spending legend above. No tooltips, no hover-only information.
     It is a bar chart: vertical bars growing from a shared baseline. Not a
-    line, area, stacked or cumulative chart, not a sparkline, and not a list
-    of numbers.
+    line, area, stacked or cumulative chart, not a sparkline, and not a
+    list of numbers.
+  - **Monthly summary**: Income in green, Expenses in red, a hairline, then
+    Net result signed and coloured by its sign. Below it the savings rate
+    (`net / income`, one decimal) with a progress bar and the caption
+    "Share of income kept" or "Spending exceeded income".
 
 ### Phone
 
