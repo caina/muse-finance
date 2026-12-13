@@ -92,3 +92,44 @@ pocket-money editing and diagnostics.
   so drift between canonical CSVs and the Space copy is visible.
 - Minimise sensitive fields in the read model: mask account identifiers
   and drop raw bank descriptors where the UI does not need them.
+
+## Fixed JSON per graphic, compiled lazily
+
+Proposed by the owner on 2026-12-13. Each graphic has a fixed JSON
+contract, and its data is compiled only when needed, then cached.
+
+- A graphic registry defines each graphic: identifier, parameters
+  such as period and category, JSON schema version, and where it
+  compiles. Examples: monthly category totals, vendor totals,
+  supermarket product breakdown for a month.
+- The cache key is graphic plus parameters plus canonical generation.
+  A new generation invalidates cached graphics, or marks them stale
+  with their generation shown, never silently mixes generations.
+- Tier 1, precompiled at import: standard dashboard graphics are
+  compiled by the pipeline after every import and pushed to the
+  Space, so the common pages are instant.
+- Tier 2, compiled in the browser on page access: where the Space
+  already holds the period detail chunk, client-side JavaScript
+  aggregates it into the graphic JSON on access and can cache the
+  result in Space storage through a declared action. This is
+  documented capability: client-side JavaScript plus fullstack
+  storage. A supermarket breakdown for the current month, beer versus
+  coffee versus the rest, is exactly this tier, provided product-level
+  receipt lines for that month are in the Space.
+- Tier 3, compiled by a Space server action from stored records:
+  plausible given the documented storage and server layer, but
+  arbitrary server code, database querying and compute limits are
+  undocumented. Specify it at build time and spike-test it; do not
+  depend on it until proven.
+- Tier 4, compiled by Muse on request: the owner asks in chat or
+  WhatsApp, Muse compiles the graphic JSON from canonical CSVs and
+  pushes it through the data-push action, and the Space renders it.
+  Page access alone is not documented to wake Muse, so a cache miss
+  in the Space cannot silently trigger Muse compilation. The Space
+  shows the graphic as not yet compiled, or stale, and the owner asks
+  Muse, or anticipated graphics are precompiled at import.
+- Product-level graphics depend on receipt line items with product,
+  quantity and unit price. Category-level data alone cannot answer
+  beer versus coffee; that breakdown exists only where receipts were
+  split, and the graphic must say what share of supermarket spend has
+  product detail behind it.
