@@ -219,7 +219,8 @@ body {
 
 .layout { display: grid; gap: 14px; }
 .main { display: grid; gap: 0; }
-.columns { display: grid; gap: 0; }
+.columns { display: grid; gap: 14px; margin-top: 14px; }
+.columns > .card { margin-top: 0; }
 
 /* A phone shows the totals and the donut. The expense list and the bar chart
    are desktop-only; they are not rendered there at all. */
