@@ -95,12 +95,17 @@ section changes first.
 - **Net** is `inCents + outCents`. The view shows it as the month's verdict:
   positive is a surplus, negative is a deficit. It is stored, not derived in
   the browser, so the number on screen is the number the pipeline checked.
-- **Categories** are rolled up to the top-level parent: one row per
-  (month, top-level category). Each carries `children`, one row per child
-  category present that month, summing exactly to the parent. Spending
-  categorised directly at the top level (or uncategorised) appears as a
-  child row carrying the parent slug and name, so the sum always holds.
-  The donut shows parents; clicking one drills into its children.
+- **Categories** are rolled up to the root of the tree: one row per
+  (month, root category). The tree is deeper than two levels in places
+  (food-drink > groceries > sweets), so the rollup walks ancestors
+  recursively: the parent is the ancestor with no parent, and `children`
+  are the level-1 categories directly under it, with deeper levels
+  aggregated into their level-1 ancestor. Children sum exactly to the
+  parent. Spending categorised directly at the root (or uncategorised)
+  appears as a child row carrying the root slug and name, so the sum
+  always holds. The donut shows roots; clicking one drills into its
+  children. `expenses[].category` and `income[].category` are root slugs
+  by the same walk.
 - **Expenses** are one row per expense split, so a receipt split three ways
   is three lines. They are the list beside the donut, not a second
   aggregation: `sum(expenses[].amountCents)` equals `outCents` for the
