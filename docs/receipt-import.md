@@ -102,13 +102,24 @@ the merge target, origin and category proposals.
    measured values, and `origin` is stamped on every line.
 7. A receipt never creates a transaction. It only splits one that exists.
 
-## Open decision
+## Command
 
-Re-importing the same receipt replaces the split. If the owner has since
-edited a category on one of those lines, that edit is lost — `money_app` does
-exactly this today. Recommendation: refuse a re-import when the transaction's
-lines carry owner categories, unless the caller passes an explicit
-`--replace`. Sign-off needed before the merge is built.
+```sh
+go run ./cmd/finance receipt -file receipt.json -db ~/money.duckdb           # dry run
+go run ./cmd/finance receipt -file receipt.json -db ~/money.duckdb -apply    # merge
+```
+
+The dry run resolves the transaction and reports how many lines it would
+write, printing no amounts. `-apply` writes the split.
+
+## Re-imports
+
+Decided: a re-import **refuses** when the transaction already has categorised
+expense rows, because the owner may have edited them — `money_app` overwrote
+that silently. `-replace` overrides when the caller means it.
+
+The merge adds an `origin` column to `expense` if the ledger predates it. It
+is additive and nullable, so the old app keeps working against the same file.
 
 ## Fixture
 

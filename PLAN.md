@@ -110,7 +110,8 @@ uncategorised remainder expense row so splits always sum exactly. See
   registry; local DuckDB export; generation one in Drive; parsers,
   dedupe and categorisation ported. The first slice exists: `finance
   export` writes the readable expense sheet plus its manifest to a
-  private path. Accept: full reconciliation in
+  private path, and `finance receipt` merges an AI-extracted receipt into
+  the transaction it belongs to. The bank CSV parsers are the port left. Accept: full reconciliation in
   `docs/migration-validation.md` passes; re-importing adds zero rows; an
   overlapping statement adds only the excess; the full history imports in
   chunks whose checksums match `plan.json`.

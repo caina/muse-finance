@@ -86,6 +86,28 @@ The plan and the code for a personal finance pipeline plus a Muse Space:
 The authoritative documents are in `docs/`; `PLAN.md` is the entry point.
 When a decision changes, update the document, not only the code.
 
+## Importing data
+
+Two entry points, both run by Muse on its machine against the private ledger.
+
+- **Bank files** (Volksbank and N26 CSV) — ported from `money_app`, not built
+  yet. Never invent a parser shape; read `money_app` first.
+- **Receipts** — the AI extracts one receipt into the document defined in
+  `docs/receipt-import.md`, then:
+
+  ```sh
+  go run ./cmd/finance receipt -file receipt.json -db ~/money.duckdb          # dry run
+  go run ./cmd/finance receipt -file receipt.json -db ~/money.duckdb -apply   # merge
+  ```
+
+  A receipt never creates a transaction: it splits one that exists, and the
+  printed total must equal the transaction amount to the cent. It refuses a
+  re-import when the transaction is already categorised (`-replace` overrides)
+  and adds the `origin` column when the ledger predates it.
+
+The import is the only thing that writes to the ledger. The read model,
+exports and pushes are all derived, and rebuilding them is always safe.
+
 ## Before you say you finished
 
 1. `scripts/privacy-scan.sh` passes.
