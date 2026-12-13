@@ -34,41 +34,25 @@ value that looks like the owner's bank is a bug even in a test.
 installed as a pre-push hook and runs in CI. If it fails, stop; do not
 bypass it with `--no-verify`.
 
-## Hard rule 2 — commit and push as `819598+caina@users.noreply.github.com`, never the day-job account
+## Hard rule 2 — commit and push as the personal account, never the day-job one
 
-The owner's personal GitHub identity is:
-
-- name: `Caina`
-- email: `819598+caina@users.noreply.github.com`
-- GitHub account: `caina`
-
-Never author, commit, push or open a PR as
-`owner@company.example` or any `@cariad.technology`
-address. The local repo must be configured per-item:
+The owner's identity for this repository is **Caina
+<819598+caina@users.noreply.github.com>**, GitHub account `caina`. It lives in this checkout's git
+config, not in the repository, because it is local setup and not shared code:
 
 ```sh
 git config user.name  "Caina"
 git config user.email "819598+caina@users.noreply.github.com"
 ```
 
-The push must be authenticated as `caina` too. This checkout uses a
-dedicated SSH key for the personal account, behind the `github-caina` host
-alias; the machine's default `gh` login and `~/.ssh/id_ed25519` are the
-day-job accounts.
+Never author, commit or push as `owner@company.example`, or
+as any other `@cariad.technology` address. A fresh clone carries no identity
+and falls back to whatever the machine is configured with, so set it before
+the first commit — this file is the only place that says which one is right.
 
-```sh
-ssh -T github-caina   # must greet "Hi caina!" or "Hi caina/muse-finance!"
-git remote -v         # must be git@github-caina:caina/muse-finance.git
-```
-
-If the personal credential is missing, stop: the owner adds the public half
-of the key configured for that alias (`ssh -G github-caina`) to GitHub, as a
-repository deploy key with write access or as an account SSH key. Do not
-"just push anyway" because it happens to work — a push through the wrong
-account is exactly what this rule forbids.
-
-Push with `scripts/push.sh`, never a bare `git push`: it runs the privacy
-scan and refuses when the credential is not the personal one.
+Push with `scripts/push.sh`, never a bare `git push`: it runs the privacy scan
+and refuses unless the commit identity is the personal one and the remote
+authenticates as `caina`.
 
 ## Hard rule 3 — never import the old app's history
 
