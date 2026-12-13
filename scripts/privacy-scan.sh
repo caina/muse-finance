@@ -44,13 +44,6 @@ report() {
   violations=$((violations + 1))
 }
 
-is_synthetic() {
-  case "$1" in
-    fixtures/synthetic/*) return 0 ;;
-    *) return 1 ;;
-  esac
-}
-
 while IFS= read -r file; do
   [ -n "$file" ] || continue
 
@@ -60,12 +53,12 @@ while IFS= read -r file; do
 
   lower="$(printf '%s' "$file" | tr '[:upper:]' '[:lower:]')"
 
-  # 1. Data files never belong here, synthetic fixtures excepted.
+  # 1. Data files never belong here, not even a "synthetic" one: a copied or
+  # shape-cloned statement is still information about the owner's bank. Parser
+  # tests build their input in memory.
   case "$lower" in
     *.duckdb|*.duckdb.wal|*.db|*.sqlite|*.sqlite3|*.csv|*.tsv|*.xlsx|*.parquet|*.ofx|*.qif|*.pdf|*.zip|*.gz)
-      if ! is_synthetic "$lower"; then
-        report "$file is a data file; financial data never enters this repository"
-      fi
+      report "$file is a data file; financial data never enters this repository"
       continue
       ;;
   esac

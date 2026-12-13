@@ -71,7 +71,8 @@ make read-model DUCKDB=~/money.duckdb MANIFEST_SHA=<64 hex>
 make export DUCKDB=~/money.duckdb      # expenses.xlsx + expenses.csv + manifest
 make chunks
 
-# Receipts the AI extracted; dry run first, -apply to split.
+# Statements and receipts: dry run first, -apply to write.
+go run ./cmd/finance bank -file statement.csv -db ~/money.duckdb
 go run ./cmd/finance receipt -file receipt.json -db ~/money.duckdb
 ```
 
