@@ -47,21 +47,24 @@ git config user.name  "Caina"
 git config user.email "819598+caina@users.noreply.github.com"
 ```
 
-The push must be authenticated as `caina` too. The machine's default
-`gh` login and SSH key are the day-job accounts; check before pushing:
+The push must be authenticated as `caina` too. This checkout uses a
+dedicated SSH key for the personal account, behind the `github-caina` host
+alias; the machine's default `gh` login and `~/.ssh/id_ed25519` are the
+day-job accounts.
 
 ```sh
-gh auth status            # must not be the day-job account
-ssh -T git@github.com     # must greet the personal account
+ssh -T github-caina   # must greet "Hi caina!" or "Hi caina/muse-finance!"
+git remote -v         # must be git@github-caina:caina/muse-finance.git
 ```
 
-If no personal credential exists, stop and ask the owner for one
-(`gh auth login --user caina`, or a fine-grained PAT for the repo). Do not
-"just push anyway" because it happens to work — a push through the wrong
-account is exactly what this rule forbids.
+If the personal credential is missing, stop and ask the owner to add
+`~/.ssh/id_ed25519_personal.pub` on GitHub: as a repository deploy key
+with write access, or to the `caina` account's SSH keys. Do not "just push
+anyway" because it happens to work — a push through the wrong account is
+exactly what this rule forbids.
 
 Push with `scripts/push.sh`, never a bare `git push`: it runs the privacy
-scan and refuses when the GitHub credential is not `caina`.
+scan and refuses when the credential is not the personal one.
 
 ## Hard rule 3 — never import the old app's history
 
