@@ -18,22 +18,60 @@
         {
           "slug": "rent",
           "name": "Rent",
-          "cents": -120000
+          "cents": -120000,
+          "children": [
+            {
+              "slug": "rent",
+              "name": "Rent",
+              "cents": -120000
+            }
+          ]
         },
         {
           "slug": "food",
           "name": "Food",
-          "cents": -14400
+          "cents": -14400,
+          "children": [
+            {
+              "slug": "groceries",
+              "name": "Groceries",
+              "cents": -10800
+            },
+            {
+              "slug": "bakery",
+              "name": "Bakery",
+              "cents": -3600
+            }
+          ]
         },
         {
           "slug": "transport",
           "name": "Transport",
-          "cents": -2900
+          "cents": -2900,
+          "children": [
+            {
+              "slug": "public-transport",
+              "name": "Public Transport",
+              "cents": -1740
+            },
+            {
+              "slug": "fuel",
+              "name": "Fuel",
+              "cents": -1160
+            }
+          ]
         },
         {
           "slug": "fun",
           "name": "Fun",
-          "cents": -2400
+          "cents": -2400,
+          "children": [
+            {
+              "slug": "fun",
+              "name": "Fun",
+              "cents": -2400
+            }
+          ]
         }
       ],
       "expenses": [
@@ -92,22 +130,60 @@
         {
           "slug": "rent",
           "name": "Rent",
-          "cents": -120000
+          "cents": -120000,
+          "children": [
+            {
+              "slug": "rent",
+              "name": "Rent",
+              "cents": -120000
+            }
+          ]
         },
         {
           "slug": "food",
           "name": "Food",
-          "cents": -8000
+          "cents": -8000,
+          "children": [
+            {
+              "slug": "groceries",
+              "name": "Groceries",
+              "cents": -6000
+            },
+            {
+              "slug": "bakery",
+              "name": "Bakery",
+              "cents": -2000
+            }
+          ]
         },
         {
           "slug": "transport",
           "name": "Transport",
-          "cents": -2900
+          "cents": -2900,
+          "children": [
+            {
+              "slug": "public-transport",
+              "name": "Public Transport",
+              "cents": -1740
+            },
+            {
+              "slug": "fuel",
+              "name": "Fuel",
+              "cents": -1160
+            }
+          ]
         },
         {
           "slug": "fun",
           "name": "Fun",
-          "cents": -1800
+          "cents": -1800,
+          "children": [
+            {
+              "slug": "fun",
+              "name": "Fun",
+              "cents": -1800
+            }
+          ]
         }
       ],
       "expenses": [
@@ -160,27 +236,72 @@
         {
           "slug": "rent",
           "name": "Rent",
-          "cents": -120000
+          "cents": -120000,
+          "children": [
+            {
+              "slug": "rent",
+              "name": "Rent",
+              "cents": -120000
+            }
+          ]
         },
         {
           "slug": "food",
           "name": "Food",
-          "cents": -8400
+          "cents": -8400,
+          "children": [
+            {
+              "slug": "groceries",
+              "name": "Groceries",
+              "cents": -6300
+            },
+            {
+              "slug": "bakery",
+              "name": "Bakery",
+              "cents": -2100
+            }
+          ]
         },
         {
           "slug": "transport",
           "name": "Transport",
-          "cents": -2900
+          "cents": -2900,
+          "children": [
+            {
+              "slug": "public-transport",
+              "name": "Public Transport",
+              "cents": -1740
+            },
+            {
+              "slug": "fuel",
+              "name": "Fuel",
+              "cents": -1160
+            }
+          ]
         },
         {
           "slug": "fun",
           "name": "Fun",
-          "cents": -2400
+          "cents": -2400,
+          "children": [
+            {
+              "slug": "fun",
+              "name": "Fun",
+              "cents": -2400
+            }
+          ]
         },
         {
           "slug": "home",
           "name": "Home",
-          "cents": -1100
+          "cents": -1100,
+          "children": [
+            {
+              "slug": "household",
+              "name": "Household",
+              "cents": -1100
+            }
+          ]
         }
       ],
       "expenses": [

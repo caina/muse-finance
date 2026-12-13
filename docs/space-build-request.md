@@ -62,8 +62,14 @@ Rules the renderer relies on:
 - All money is **integer cents**; negative is outflow. Never a float euro.
 - `outCents` is negative and equals the sum of that month's `categories`.
 - `netCents` is `inCents + outCents`; positive is a surplus.
-- `categories` are already rolled up to the top level; `cents` is negative.
-- `expenses` is one row per split, oldest first, negative amounts; the
+- `categories` are already rolled up to the top level; `cents` is usually
+  negative, but a refund-heavy category can net positive in a month. The
+  donut and legend show negative categories only. Each category carries
+  `children` (`slug`, `name`, `cents`), the child breakdown summing exactly
+  to the parent, for the donut drilldown below. `children` is always
+  present and may be empty.
+- `expenses` is one row per split, oldest first; amounts are negative for
+  spending and positive for discounts/refunds netting against spending; the
   month's list is what the left column shows.
 - `income` is one row per inflow split, largest first, positive amounts,
   summing to `inCents`. Render it as a small list directly under the
@@ -97,7 +103,8 @@ Behaviour:
   nothing (idempotent replay).
 - Reject and write nothing if `schemaVersion` is not 1, if a month is not
   `YYYY-MM`, if any money value is not an integer, if
-  `sum(categories.cents) != outCents`, or if `generation` is lower than the
+  `sum(categories.cents) != outCents`, if a category's non-empty `children`
+  do not sum to its `cents`, or if `generation` is lower than the
   stored one for that month.
 - Return `{ "accepted": <months>, "generation": <n>, "storedMonths": <n> }`.
 
@@ -197,13 +204,17 @@ breakpoint at 900 px decides which.
   - **Spending by category**: top 6 slices plus "Other", the month's
     spending in the centre, a ranked legend (swatch, name, amount, share).
     Tapping a slice or its legend row **opens that category inside the
-    card**, the way the first money_app did: the donut is replaced by a
-    breadcrumb row — a back control, then "All › Transport" — with the
-    category's total on the right and every transaction of the month inside
-    it beneath, oldest first, amount on the right. Back restores the donut.
-    "Other" is a roll-up of several categories, so it does not open.
-    The whole drill is client-side: `expenses[].category` is already the
-    top-level slug, so no request and no extra field.
+    card**: the donut re-slices into the category's children
+    (`categories[].children`), a breadcrumb row appears — a back control,
+    then "All › Transport" — with the category's total on the right, the
+    legend ranks the children with amounts and shares of the parent, and
+    every transaction of the month inside the category is listed beneath,
+    oldest first, amount on the right. Back restores the top-level donut.
+    Negative children only in donut and legend, same rule as the top
+    level; top 6 plus "Other" applies the same way. Changing month resets
+    to the top level. The phone donut card behaves identically. "Other"
+    is a roll-up of several categories, so it does not open; neither does
+    a category with no children or a single child identical to itself.
   - **Income vs spending: a vertical grouped bar chart.** One group per
     month, the last six ending at the selected month. Two vertical bars per
     group: income in violet `#8b5cf6`, spending in rose `#f43f5e`, about

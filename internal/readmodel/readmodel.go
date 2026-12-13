@@ -58,9 +58,23 @@ type Month struct {
 	Income     []Income   `json:"income"`
 }
 
-// Category is one top-level slice of the spending donut. cents is negative:
-// outflow is negative everywhere in this system.
+// Category is one top-level slice of the spending donut. Cents is usually
+// negative (outflow is negative everywhere in this system) but can net
+// positive in a refund-heavy month. Children is the drilldown breakdown:
+// one row per child category present that month, summing exactly to Cents.
+// Spending categorised directly at the top level appears as a child row
+// carrying the parent slug/name. Children is always present; an empty
+// array means no breakdown was supplied.
 type Category struct {
+	Slug     string        `json:"slug"`
+	Name     string        `json:"name"`
+	Cents    int64         `json:"cents"`
+	Children []Subcategory `json:"children"`
+}
+
+// Subcategory is one child slice inside a Category, shown when the donut
+// drills into its parent.
+type Subcategory struct {
 	Slug  string `json:"slug"`
 	Name  string `json:"name"`
 	Cents int64  `json:"cents"`
@@ -94,11 +108,16 @@ type MonthRow struct {
 	NetCents int64  `json:"netCents"`
 }
 
+// CategoryRow is one (month, parent, child) group from categories.sql:
+// Slug/Name are the top-level parent, ChildSlug/ChildName where the money
+// sat, Cents the child's total. Assemble rolls children up into parents.
 type CategoryRow struct {
-	Month string `json:"month"`
-	Slug  string `json:"slug"`
-	Name  string `json:"name"`
-	Cents int64  `json:"cents"`
+	Month     string `json:"month"`
+	Slug      string `json:"slug"`
+	Name      string `json:"name"`
+	ChildSlug string `json:"childSlug"`
+	ChildName string `json:"childName"`
+	Cents     int64  `json:"cents"`
 }
 
 type IncomeRow struct {
@@ -140,12 +159,37 @@ func Decode(r io.Reader) (Model, error) {
 // row, Validate will catch the sum mismatch.
 func Assemble(meta Source, months []MonthRow, cats []CategoryRow, expenses []ExpenseRow, income []IncomeRow) Model {
 	byMonth := make(map[string][]Category, len(months))
+	parentAt := make(map[string]int, len(cats))
 	for _, c := range cats {
-		byMonth[c.Month] = append(byMonth[c.Month], Category{
-			Slug:  c.Slug,
-			Name:  c.Name,
+		key := c.Month + "\x00" + c.Slug
+		at, seen := parentAt[key]
+		if !seen {
+			byMonth[c.Month] = append(byMonth[c.Month], Category{
+				Slug:     c.Slug,
+				Name:     c.Name,
+				Children: []Subcategory{},
+			})
+			at = len(byMonth[c.Month]) - 1
+			parentAt[key] = at
+		}
+		parent := &byMonth[c.Month][at]
+		parent.Cents += c.Cents
+		parent.Children = append(parent.Children, Subcategory{
+			Slug:  c.ChildSlug,
+			Name:  c.ChildName,
 			Cents: c.Cents,
 		})
+	}
+	for month := range byMonth {
+		for i := range byMonth[month] {
+			children := byMonth[month][i].Children
+			sort.Slice(children, func(a, b int) bool {
+				if children[a].Cents != children[b].Cents {
+					return children[a].Cents < children[b].Cents
+				}
+				return children[a].Slug < children[b].Slug
+			})
+		}
 	}
 
 	lines := make(map[string][]Expense, len(months))
@@ -283,11 +327,24 @@ func Validate(m Model) error {
 				return fmt.Errorf("%s: category %q appears twice", month.Month, category.Slug)
 			}
 			slugs[category.Slug] = true
-			if category.Cents > 0 {
-				return fmt.Errorf("%s: category %q is positive (%d); the breakdown is spending only",
-					month.Month, category.Slug, category.Cents)
-			}
 			sum += category.Cents
+
+			childSlugs := make(map[string]bool, len(category.Children))
+			var childSum int64
+			for k, child := range category.Children {
+				if child.Slug == "" || child.Name == "" {
+					return fmt.Errorf("%s: categories[%d].children[%d] has an empty slug or name", month.Month, j, k)
+				}
+				if childSlugs[child.Slug] {
+					return fmt.Errorf("%s: category %q child %q appears twice", month.Month, category.Slug, child.Slug)
+				}
+				childSlugs[child.Slug] = true
+				childSum += child.Cents
+			}
+			if len(category.Children) > 0 && childSum != category.Cents {
+				return fmt.Errorf("%s: category %q children sum to %d, parent cents is %d",
+					month.Month, category.Slug, childSum, category.Cents)
+			}
 		}
 		if sum != month.OutCents {
 			return fmt.Errorf("%s: categories sum to %d, outCents is %d", month.Month, sum, month.OutCents)
@@ -302,8 +359,8 @@ func Validate(m Model) error {
 			if expense.Date[:7] != month.Month {
 				return fmt.Errorf("%s: expenses[%d].date %q is outside the month", month.Month, j, expense.Date)
 			}
-			if expense.AmountCents >= 0 {
-				return fmt.Errorf("%s: expenses[%d] is not an outflow (%d)", month.Month, j, expense.AmountCents)
+			if expense.AmountCents == 0 {
+				return fmt.Errorf("%s: expenses[%d] is zero", month.Month, j)
 			}
 			if expense.Merchant == "" || expense.Category == "" {
 				return fmt.Errorf("%s: expenses[%d] has an empty merchant or category", month.Month, j)

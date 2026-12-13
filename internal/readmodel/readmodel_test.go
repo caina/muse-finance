@@ -65,10 +65,22 @@ func TestValidateRejects(t *testing.T) {
 		{"duplicate slug", func(m *Model) {
 			m.Months[0].Categories = append(m.Months[0].Categories, Category{Slug: "food", Name: "Food again", Cents: 0})
 		}},
+		{"children sum mismatch", func(m *Model) {
+			m.Months[0].Categories[0].Children = []Subcategory{{Slug: "groceries", Name: "Groceries", Cents: -399}}
+		}},
+		{"duplicate child slug", func(m *Model) {
+			m.Months[0].Categories[0].Children = []Subcategory{
+				{Slug: "groceries", Name: "Groceries", Cents: -200},
+				{Slug: "groceries", Name: "Groceries again", Cents: -200},
+			}
+		}},
+		{"empty child name", func(m *Model) {
+			m.Months[0].Categories[0].Children = []Subcategory{{Slug: "groceries", Name: "", Cents: -400}}
+		}},
 		{"empty name", func(m *Model) { m.Months[0].Categories[0].Name = "" }},
 		{"expense date format", func(m *Model) { m.Months[0].Expenses[0].Date = "05.01.2026" }},
 		{"expense date outside month", func(m *Model) { m.Months[0].Expenses[0].Date = "2026-02-01" }},
-		{"expense inflow", func(m *Model) { m.Months[0].Expenses[0].AmountCents = 1 }},
+		{"expense zero", func(m *Model) { m.Months[0].Expenses[0].AmountCents = 0 }},
 		{"expense merchant", func(m *Model) { m.Months[0].Expenses[0].Merchant = "" }},
 		{"expense sum", func(m *Model) { m.Months[0].Expenses[0].AmountCents = -399 }},
 	}
@@ -93,8 +105,8 @@ func TestAssembleSortsAndRollsUp(t *testing.T) {
 		{Month: "2026-01", InCents: 100, OutCents: -40, NetCents: 60},
 	}
 	categories := []CategoryRow{
-		{Month: "2026-01", Slug: "fun", Name: "Fun", Cents: -10},
-		{Month: "2026-01", Slug: "food", Name: "Food", Cents: -30},
+		{Month: "2026-01", Slug: "fun", Name: "Fun", ChildSlug: "fun", ChildName: "Fun", Cents: -10},
+		{Month: "2026-01", Slug: "food", Name: "Food", ChildSlug: "groceries", ChildName: "Groceries", Cents: -30},
 	}
 
 	expenses := []ExpenseRow{
@@ -119,6 +131,42 @@ func TestAssembleSortsAndRollsUp(t *testing.T) {
 	}
 	if model.Months[0].Expenses[0].Date != "2026-01-02" {
 		t.Fatalf("expenses not sorted by date: %+v", model.Months[0].Expenses)
+	}
+	if err := Validate(model); err != nil {
+		t.Fatalf("assembled model rejected: %v", err)
+	}
+}
+
+func TestAssembleGroupsChildrenUnderParent(t *testing.T) {
+	meta := validModel().Source
+	months := []MonthRow{{Month: "2026-01", InCents: 0, OutCents: -100, NetCents: -100}}
+	categories := []CategoryRow{
+		{Month: "2026-01", Slug: "transport", Name: "Transport", ChildSlug: "parking", ChildName: "Parking", Cents: -20},
+		{Month: "2026-01", Slug: "transport", Name: "Transport", ChildSlug: "fuel", ChildName: "Fuel", Cents: -50},
+		// Categorised directly at the top level: child row carries the
+		// parent slug/name so children still sum to the parent.
+		{Month: "2026-01", Slug: "transport", Name: "Transport", ChildSlug: "transport", ChildName: "Transport", Cents: -30},
+	}
+	expenses := []ExpenseRow{
+		{Month: "2026-01", Date: "2026-01-05", Merchant: "Shop", Category: "transport", AmountCents: -100},
+	}
+	model := Assemble(meta, months, categories, expenses, nil)
+
+	if len(model.Months[0].Categories) != 1 {
+		t.Fatalf("want one parent category, got %+v", model.Months[0].Categories)
+	}
+	parent := model.Months[0].Categories[0]
+	if parent.Cents != -100 {
+		t.Fatalf("parent cents %d, want -100", parent.Cents)
+	}
+	want := []string{"fuel", "transport", "parking"} // cents ascending
+	if len(parent.Children) != len(want) {
+		t.Fatalf("children %+v", parent.Children)
+	}
+	for i, slug := range want {
+		if parent.Children[i].Slug != slug {
+			t.Fatalf("children not sorted by cents: %+v", parent.Children)
+		}
 	}
 	if err := Validate(model); err != nil {
 		t.Fatalf("assembled model rejected: %v", err)

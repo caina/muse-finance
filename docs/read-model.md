@@ -30,7 +30,13 @@ not by rebuilding the app.
       "outCents": -230000,
       "netCents": 105000,
       "categories": [
-        { "slug": "rent", "name": "Rent", "cents": -120000 }
+        { "slug": "rent", "name": "Rent", "cents": -120000,
+          "children": [ { "slug": "rent", "name": "Rent", "cents": -120000 } ] },
+        { "slug": "transport", "name": "Transport", "cents": -30900,
+          "children": [
+            { "slug": "fuel", "name": "Fuel", "cents": -16800 },
+            { "slug": "parking", "name": "Parking", "cents": -14100 }
+          ] }
       ],
       "expenses": [
         { "date": "2026-11-04", "merchant": "REWE", "category": "food", "amountCents": -5000 }
@@ -66,11 +72,14 @@ not by rebuilding the app.
 | `income[].amountCents` | integer cents, > 0. Lines sum to `inCents`. |
 | `categories[].slug` | stable id, matches the category taxonomy. |
 | `categories[].name` | display name, already the top-level name. |
-| `categories[].cents` | integer cents, ≤ 0, spending only. |
+| `categories[].cents` | integer cents, usually negative; a refund-heavy category can net positive. |
+| `categories[].children` | child breakdown for the donut drilldown; always present, may be empty when no breakdown was supplied. |
+| `children[].slug` / `children[].name` | child category id and display name. Never empty; unique within the parent. |
+| `children[].cents` | integer cents; children sum exactly to the parent `cents`. |
 | `expenses[].date` | `YYYY-MM-DD`, inside `month`. |
 | `expenses[].merchant` | canonical merchant, else the statement name, else the counterparty. Never empty. |
 | `expenses[].category` | top-level slug. Never empty. |
-| `expenses[].amountCents` | integer cents, < 0. Spending only. |
+| `expenses[].amountCents` | integer cents, non-zero. Negative is spending; positive is a discount/refund netting against spending. |
 
 ## Definitions
 
@@ -80,14 +89,18 @@ section changes first.
 - **Spending** is an `expense` row with `amount_cents < 0` whose category is
   not a transfer. An uncategorised expense counts as spending, under the
   slug `uncategorized`.
-- **Income** is an `expense` row with `amount_cents > 0`, not a transfer.
+- **Income** is an `expense` row with `amount_cents > 0` in an income-kind category. A positive row in a spending category is a discount or refund: it nets against that category and the month's spending, and is never income.
 - **Transfers** are excluded from both, so moving money between the owner's
   accounts never shows as income or spending.
 - **Net** is `inCents + outCents`. The view shows it as the month's verdict:
   positive is a surplus, negative is a deficit. It is stored, not derived in
   the browser, so the number on screen is the number the pipeline checked.
-- **Categories** are rolled up to the top-level parent. One row per
-  (month, top-level category), never one per child.
+- **Categories** are rolled up to the top-level parent: one row per
+  (month, top-level category). Each carries `children`, one row per child
+  category present that month, summing exactly to the parent. Spending
+  categorised directly at the top level (or uncategorised) appears as a
+  child row carrying the parent slug and name, so the sum always holds.
+  The donut shows parents; clicking one drills into its children.
 - **Expenses** are one row per expense split, so a receipt split three ways
   is three lines. They are the list beside the donut, not a second
   aggregation: `sum(expenses[].amountCents)` equals `outCents` for the
@@ -114,10 +127,12 @@ budgets, contexts, tags, pagination beyond a month.
 - the document parses with **integer** money (a float fails to unmarshal);
 - months are ascending, unique, and parse as `YYYY-MM`;
 - `netCents == inCents + outCents` for every month;
-- every category has a non-empty slug and name and `cents ≤ 0`;
+- every category has a non-empty slug and name; every child has a
+  non-empty slug and name, unique within its parent, and a non-empty
+  `children` array sums exactly to the parent `cents`;
 - for every month, `sum(categories.cents) == outCents`;
 - every expense has a `YYYY-MM-DD` date inside its month, a non-empty
-  merchant and category, and a negative amount;
+  merchant and category, and a non-zero amount;
 - `source.manifestSha256` is 64 lowercase hex;
 - no field outside this contract (the decoder rejects unknown fields).
 
