@@ -126,6 +126,15 @@ relies on. See `docs/import.md`.
 The import is the only thing that writes to the ledger. The read model,
 exports and pushes are all derived, and rebuilding them is always safe.
 
+Double entries are normal — overlapping exports, and imports from tooling
+that described the same booking differently (masked ISINs). The bank
+importer drops rows whose EREF, date and amount already exist, and
+`finance dedupe -db ~/money.duckdb` finds what slipped through (same EREF,
+date and amount; or descriptions that agree once IBAN/ISIN-shaped tokens
+are masked). Dry run by default; `-apply` removes the twins and records
+each removal in `duplicate_removal`. Run it after any overlapping import
+and check the dry run reports zero before trusting monthly totals.
+
 ## Exporting to Google Drive
 
 Every import ends by putting the ledger in the owner's private Drive folder as
