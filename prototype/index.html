@@ -15,7 +15,10 @@
     </p>
 
     <header class="head">
-      <h1>Money</h1>
+      <div class="head-text">
+        <h1>Money</h1>
+        <p id="headNote" class="head-note" aria-live="polite">—</p>
+      </div>
 
       <div class="month" role="group" aria-label="Month">
         <button id="prev" class="step" type="button" aria-label="Previous month">‹</button>
@@ -24,27 +27,43 @@
       </div>
     </header>
 
-    <section id="kpis" class="card kpis" aria-label="Month totals" aria-live="polite"></section>
+    <section id="kpis" class="kpis" aria-label="Month totals"></section>
 
     <div class="layout">
       <section class="card list" aria-labelledby="list-title">
-        <h2 id="list-title" class="card-title">Expenses <span id="expenseCount" class="count"></span></h2>
-        <ol id="expenses" class="expenses"></ol>
+        <header class="card-head">
+          <h2 id="list-title" class="card-title">Expenses</h2>
+          <p id="expenseCount" class="card-desc"></p>
+        </header>
+        <div class="card-body">
+          <ol id="expenses" class="expenses"></ol>
+        </div>
       </section>
 
       <div class="stack">
-        <section class="card chart" aria-labelledby="chart-title">
-          <h2 id="chart-title" class="card-title">Where the money went</h2>
-          <div id="donut" class="donut-wrap"></div>
-          <ol id="legend" class="legend"></ol>
+        <section class="card" aria-labelledby="chart-title">
+          <header class="card-head">
+            <h2 id="chart-title" class="card-title">Spending by category</h2>
+            <p class="card-desc">Top level, rolled up</p>
+          </header>
+          <div class="card-body">
+            <div id="donut" class="donut-wrap"></div>
+            <ol id="legend" class="legend"></ol>
+          </div>
         </section>
 
         <section class="card bars" aria-labelledby="bars-title">
-          <div class="bars-head">
+          <header class="card-head">
             <h2 id="bars-title" class="card-title">Income vs spending</h2>
-            <p class="bar-legend"><span class="dot in"></span>in<span class="dot out"></span>out</p>
+            <p class="card-desc">Last six months</p>
+          </header>
+          <div class="card-body">
+            <p class="bar-legend" aria-hidden="true">
+              <span class="key"><span class="sw in"></span>income</span>
+              <span class="key"><span class="sw out"></span>spending</span>
+            </p>
+            <div id="bars"></div>
           </div>
-          <div id="bars"></div>
         </section>
       </div>
     </div>

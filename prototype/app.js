@@ -52,36 +52,47 @@ function dayLabel(iso) {
 
 function showError(message) {
   el('monthLabel').textContent = '—'
+  el('headNote').textContent = ''
   el('kpis').innerHTML = '<p class="empty">' + esc(message) + '</p>'
   el('expenses').innerHTML = ''
   el('donut').innerHTML = ''
   el('legend').innerHTML = ''
+  el('bars').innerHTML = ''
   el('freshness').textContent = ''
 }
 
-// The month's totals. Money in is green, money out is red, and the net keeps
-// its sign and a word, so colour is never the only signal.
+// Totals: three cards, money in green and money out red, exactly the tone pair
+// the first dashboard used.
 function renderKpis(month) {
   const net = month.netCents
-  const tone = net === 0 ? 'neutral' : net > 0 ? 'good' : 'bad'
-  const state = net === 0 ? 'even' : net > 0 ? 'surplus' : 'deficit'
+  const tone = net > 0 ? 'in' : net < 0 ? 'out' : 'neutral'
+  const state = net > 0 ? 'surplus' : net < 0 ? 'deficit' : 'even'
   const sign = net > 0 ? '+' : net < 0 ? '−' : ''
 
   el('kpis').innerHTML =
-    '<div class="kpi good"><span class="label">in</span>' +
-      '<strong class="value">' + esc(money(month.inCents, false)) + '</strong></div>' +
-    '<div class="kpi bad"><span class="label">out</span>' +
-      '<strong class="value">' + esc(money(Math.abs(month.outCents), false)) + '</strong></div>' +
-    '<div class="kpi net ' + tone + '"><span class="label">net</span>' +
-      '<strong class="value">' + sign + esc(money(Math.abs(net), false)) + '</strong>' +
-      '<span class="state ' + tone + '">' + state + '</span></div>'
+    '<article class="card kpi"><div class="kpi-body">' +
+      '<span class="kpi-label">Income</span>' +
+      '<p class="kpi-value in">' + esc(money(month.inCents, false)) + '</p>' +
+      '<span class="kpi-caption">this month</span>' +
+    '</div></article>' +
+    '<article class="card kpi"><div class="kpi-body">' +
+      '<span class="kpi-label">Expenses</span>' +
+      '<p class="kpi-value out">' + esc(money(Math.abs(month.outCents), false)) + '</p>' +
+      '<span class="kpi-caption">this month</span>' +
+    '</div></article>' +
+    '<article class="card kpi net"><div class="kpi-body">' +
+      '<span class="kpi-label">Net</span>' +
+      '<p class="kpi-value ' + tone + '">' + sign + esc(money(Math.abs(net), false)) + '</p>' +
+      '<span class="badge ' + tone + '">' + state + '</span>' +
+    '</div></article>'
 }
 
 // The expense list: one line per split, oldest first.
 function renderExpenses(month) {
   const rows = month.expenses || []
 
-  el('expenseCount').textContent = rows.length === 0 ? '' : '(' + rows.length + ')'
+  el('expenseCount').textContent =
+    rows.length === 0 ? 'none' : rows.length + (rows.length === 1 ? ' line' : ' lines')
 
   if (rows.length === 0) {
     el('expenses').innerHTML = '<li class="empty">No expenses recorded</li>'
@@ -132,16 +143,18 @@ function renderBreakdown(month) {
 
   const radius = 80
   const circumference = 2 * Math.PI * radius
+  const gap = 3
   let offset = 0
 
   const arcs = items.map((item, i) => {
-    const dash = (item.cents / total) * circumference
+    const length = (item.cents / total) * circumference
+    const dash = Math.max(length - gap, 1)
     const arc =
       '<circle class="arc ' + TONES[i % TONES.length] + '" cx="100" cy="100" r="' + radius + '"' +
       ' fill="none" stroke-width="30"' +
       ' stroke-dasharray="' + dash + ' ' + (circumference - dash) + '"' +
       ' stroke-dashoffset="' + (-offset) + '" data-index="' + i + '"></circle>'
-    offset += dash
+    offset += length
     return arc
   }).join('')
 
@@ -190,38 +203,58 @@ function bindHighlight() {
   })
 }
 
-// Income against spending for the last six months ending at the selected one.
-// Desktop only: the CSS hides this card on a narrow viewport.
-function barLabel(window) {
-  return 'Income and spending: ' + window.map((month) =>
+// Income against spending, six months ending at the selected one. The series
+// colours are the old dashboard's violet and rose, not the green/red text pair.
+function barLabel(months) {
+  return 'Income and spending: ' + months.map((month) =>
     monthLabel(month.month) + ', in ' + money(month.inCents, false) +
     ', out ' + money(Math.abs(month.outCents), false)).join('; ')
 }
 
 function renderBars() {
-  const end = index
-  const window = model.months.slice(Math.max(0, end - 5), end + 1)
-  const peak = Math.max(1, ...window.map((month) =>
+  const months = model.months.slice(Math.max(0, index - 5), index + 1)
+  const peak = Math.max(1, ...months.map((month) =>
     Math.max(month.inCents, Math.abs(month.outCents))))
 
-  const width = 360
-  const height = 170
-  const base = height - 26
-  const top = 8
-  const slot = width / window.length
-  const barWidth = Math.min(26, slot * 0.3)
-  const gap = 4
+  const width = 440
+  const height = 200
+  const padLeft = 56
+  const padRight = 6
+  const top = 10
+  const base = 168
+  const slot = (width - padLeft - padRight) / months.length
+  const barWidth = Math.min(20, slot * 0.26)
+  const barGap = 3
 
-  const bars = window.map((month, i) => {
-    const centre = slot * i + slot / 2
-    const inHeight = (month.inCents / peak) * (base - top)
-    const outHeight = (Math.abs(month.outCents) / peak) * (base - top)
-    const left = centre - barWidth - gap / 2
+  // Round the axis to a readable step, so the labels are not fractions of a
+  // peak like 2.513 EUR.
+  const rough = peak / 4
+  const magnitude = Math.pow(10, Math.floor(Math.log10(rough)))
+  const normalized = rough / magnitude
+  const step = (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 2.5 ? 2.5 : normalized <= 5 ? 5 : 10) * magnitude
+  const ceiling = Math.ceil(peak / step) * step
+
+  const grid = []
+  for (let value = step; value <= ceiling; value += step) {
+    const y = base - (value / ceiling) * (base - top)
+    grid.push(
+      '<line class="bar-grid" x1="' + padLeft + '" y1="' + y +
+        '" x2="' + (width - padRight) + '" y2="' + y + '"></line>' +
+      '<text class="bar-axis-label" x="' + (padLeft - 8) + '" y="' + y +
+        '" text-anchor="end" dominant-baseline="middle">' +
+        esc(money(value, false)) + '</text>')
+  }
+
+  const bars = months.map((month, i) => {
+    const centre = padLeft + slot * i + slot / 2
+    const inHeight = (month.inCents / ceiling) * (base - top)
+    const outHeight = (Math.abs(month.outCents) / ceiling) * (base - top)
+    const left = centre - barWidth - barGap / 2
     const label = MONTH_NAMES[Number(month.month.slice(5, 7)) - 1].slice(0, 3)
 
     return '<rect class="bar-in" x="' + left + '" y="' + (base - inHeight) +
         '" width="' + barWidth + '" height="' + inHeight + '" rx="3"></rect>' +
-      '<rect class="bar-out" x="' + (centre + gap / 2) + '" y="' + (base - outHeight) +
+      '<rect class="bar-out" x="' + (centre + barGap / 2) + '" y="' + (base - outHeight) +
         '" width="' + barWidth + '" height="' + outHeight + '" rx="3"></rect>' +
       '<text class="bar-label" x="' + centre + '" y="' + (base + 16) +
         '" text-anchor="middle">' + label + '</text>'
@@ -229,8 +262,10 @@ function renderBars() {
 
   el('bars').innerHTML =
     '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' +
-      esc(barLabel(window)) + '">' +
-      '<line class="bar-axis" x1="0" y1="' + base + '" x2="' + width + '" y2="' + base + '"></line>' +
+      esc(barLabel(months)) + '">' +
+      grid.join('') +
+      '<line class="bar-axis" x1="' + padLeft + '" y1="' + base +
+        '" x2="' + (width - padRight) + '" y2="' + base + '"></line>' +
       bars +
     '</svg>'
 }
@@ -254,8 +289,12 @@ function renderFreshness(doc) {
 
 function render() {
   const month = model.months[index]
+  const count = (month.expenses || []).length
 
   el('monthLabel').textContent = monthLabel(month.month)
+  el('headNote').textContent = count === 0
+    ? 'No expenses in ' + monthLabel(month.month) + '.'
+    : count + (count === 1 ? ' expense' : ' expenses') + ' in ' + monthLabel(month.month) + '.'
   el('prev').disabled = index === 0
   el('next').disabled = index === model.months.length - 1
 
