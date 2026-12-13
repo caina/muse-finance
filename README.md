@@ -42,7 +42,7 @@ a one-page Space renderer. The real ledger is not connected yet.
 - `docs/read-model.md` — the v1 JSON contract for money health and the
   spending breakdown.
 - `docs/import.md` — how the whole history reaches a Space: build, chunk,
-  push, verify.
+  push, verify, and the workbook for Drive.
 - `docs/receipt-import.md` — the receipt document the AI emits, and the
   merge rules into a bank transaction.
 - `docs/current-app-brief.md` — the existing local app as it is today.
@@ -68,7 +68,7 @@ make check        # privacy scan, vet, tests, JS syntax
 
 # The real pipeline, against a private DuckDB file outside the repo.
 make read-model DUCKDB=~/money.duckdb MANIFEST_SHA=<64 hex>
-make export DUCKDB=~/money.duckdb
+make export DUCKDB=~/money.duckdb      # expenses.xlsx + expenses.csv + manifest
 make chunks
 
 # Receipts the AI extracted; dry run first, -apply to split.

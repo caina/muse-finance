@@ -108,6 +108,26 @@ Two entry points, both run by Muse on its machine against the private ledger.
 The import is the only thing that writes to the ledger. The read model,
 exports and pushes are all derived, and rebuilding them is always safe.
 
+## Exporting to Google Drive
+
+Every import ends by putting the ledger in the owner's private Drive folder as
+an Excel workbook. This is a standing requirement, not an option:
+
+```sh
+go run ./cmd/finance export -db ~/money.duckdb -out dist/export
+```
+
+- `expenses.xlsx` — **the workbook that goes to Drive**: one sheet, frozen
+  bold header, money and quantities as numbers.
+- `expenses.csv` — the same rows, machine readable.
+- `manifest.json` — row count, control total and a SHA-256 per file, so the
+  copy in Drive can be checked against the ledger.
+
+Upload with the Drive connector, from an absolute path under the home
+directory. Uploads need the owner's approval, and uploading into a Google
+Sheet replaces the whole file, so these stay plain files. `dist/` is
+git-ignored; none of them ever enters this repository.
+
 ## Before you say you finished
 
 1. `scripts/privacy-scan.sh` passes.

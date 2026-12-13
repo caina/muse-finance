@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/xuri/excelize/v2"
 )
 
 const header = "date,month,amount_cents,currency\n"
@@ -48,6 +50,31 @@ func TestWriteProducesCSVAndManifest(t *testing.T) {
 		t.Fatal("csv bytes were altered")
 	}
 
+	if len(manifest.Files) != 2 || manifest.Files[1].Name != XLSXName {
+		t.Fatalf("manifest does not record the workbook: %+v", manifest.Files)
+	}
+
+	book, err := excelize.OpenFile(filepath.Join(dir, XLSXName))
+	if err != nil {
+		t.Fatalf("workbook does not open: %v", err)
+	}
+	defer book.Close()
+
+	header, err := book.GetCellValue("Expenses", "A1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if header != "date" {
+		t.Fatalf("A1 = %q, want the first header", header)
+	}
+	amount, err := book.GetCellValue("Expenses", "C2", excelize.Options{RawCellValue: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if amount != "-2000" {
+		t.Fatalf("C2 = %q, want the numeric amount", amount)
+	}
+
 	raw, err := os.ReadFile(filepath.Join(dir, ManifestName))
 	if err != nil {
 		t.Fatal(err)
@@ -80,8 +107,10 @@ func TestWriteRejects(t *testing.T) {
 			if _, err := Write(dir, []byte(tc.data), Source{Generation: 1}); err == nil {
 				t.Fatal("invalid export accepted")
 			}
-			if _, err := os.Stat(filepath.Join(dir, FileName)); err == nil {
-				t.Fatal("a rejected export still wrote the csv")
+			for _, name := range []string{FileName, XLSXName} {
+				if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+					t.Fatalf("a rejected export still wrote %s", name)
+				}
 			}
 		})
 	}

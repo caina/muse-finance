@@ -227,8 +227,9 @@ func runExport(args []string) error {
 		return err
 	}
 
-	fmt.Printf("wrote %s\n  rows: %d, sha256: %s\n  manifest: %s\n",
+	fmt.Printf("wrote %s and %s\n  rows: %d, sha256: %s\n  manifest: %s\n",
 		filepath.Join(*out, export.FileName),
+		filepath.Join(*out, export.XLSXName),
 		manifest.Files[0].Rows,
 		manifest.Files[0].Sha256,
 		filepath.Join(*out, export.ManifestName))

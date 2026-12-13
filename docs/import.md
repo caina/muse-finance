@@ -56,6 +56,19 @@ import simply continues.
 - **A month pushed again replaces the stored one.** Nothing merges, so a
   correction is a re-push of that month, not a new document.
 
+## 5. Put the workbook in Drive
+
+Every import ends with the spreadsheet, not just the push:
+
+```sh
+go run ./cmd/finance export -db ~/money.duckdb -out dist/export
+```
+
+`dist/export/expenses.xlsx` uploads to the private Drive folder from an
+absolute path under the home directory; `manifest.json` beside it carries the
+checksum to compare. The push to the Space and this upload are separate
+steps, and neither replaces the other.
+
 ## If the action does not exist
 
 Actions are part of the build. A Space built without `push_read_model` needs

@@ -73,16 +73,23 @@ func Write(dir string, data []byte, meta Source) (Manifest, error) {
 		return Manifest{}, err
 	}
 
-	sum := sha256.Sum256(data)
+	workbook, err := XLSX(data)
+	if err != nil {
+		return Manifest{}, err
+	}
+	if err := os.WriteFile(filepath.Join(dir, XLSXName), workbook, 0o600); err != nil {
+		return Manifest{}, err
+	}
+
+	csvSum := sha256.Sum256(data)
+	xlsxSum := sha256.Sum256(workbook)
 	manifest := Manifest{
 		GeneratedAt: time.Now().UTC().Format(time.RFC3339),
 		Source:      meta,
-		Files: []File{{
-			Name:   FileName,
-			Rows:   rows,
-			Bytes:  len(data),
-			Sha256: hex.EncodeToString(sum[:]),
-		}},
+		Files: []File{
+			{Name: FileName, Rows: rows, Bytes: len(data), Sha256: hex.EncodeToString(csvSum[:])},
+			{Name: XLSXName, Rows: rows, Bytes: len(workbook), Sha256: hex.EncodeToString(xlsxSum[:])},
+		},
 		Currency:   currency,
 		TotalCents: total,
 	}

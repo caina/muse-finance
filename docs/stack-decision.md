@@ -62,6 +62,15 @@ The prototype is a reference, not the deliverable. If the builder returns
 something different, the acceptance criteria in the build request decide
 whether it is right.
 
+## Dependencies
+
+One, deliberately: `github.com/xuri/excelize/v2`, for writing the Drive
+workbook. An XLSX is a zip of XML nobody should hand-roll for a file the owner
+opens in Sheets, and the library is the standard one. It is pinned to the
+v2.10 line because v2.11 requires a newer Go than the toolchain we test with.
+
+Everything else is the standard library plus the `duckdb` CLI.
+
 ## What we deliberately do not build
 
 - A server that hosts the app.
