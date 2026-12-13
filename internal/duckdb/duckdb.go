@@ -8,6 +8,7 @@ package duckdb
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -36,4 +37,26 @@ func Query(dbPath, query string, dst any) error {
 	}
 
 	return nil
+}
+
+// CSV runs one statement and returns headed CSV bytes, ready to write as a
+// spreadsheet. The CLI does the formatting, so NULL and quoting follow DuckDB's
+// own rules instead of a second implementation in Go.
+func CSV(dbPath, query string) ([]byte, error) {
+	// An empty null string keeps a spreadsheet cell empty instead of the
+	// literal "NULL" the CLI writes by default.
+	cmd := exec.Command("duckdb", "-csv", "-header", "-nullvalue", "", "-c", query, dbPath)
+
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("duckdb: %w: %s", err, strings.TrimSpace(stderr.String()))
+	}
+	if len(bytes.TrimSpace(out)) == 0 {
+		return nil, errors.New("duckdb: empty result")
+	}
+
+	return out, nil
 }

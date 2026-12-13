@@ -135,6 +135,61 @@ not a re-scan.
   raw bank descriptions are needed for search, since they duplicate
   the most sensitive text into the Space.
 
+## Readable expense export
+
+A second, human-facing artefact, separate from the canonical CSVs: one
+spreadsheet of every expense split, kept in the private Drive folder and
+opened in Sheets. `finance export` writes it to a git-ignored path or
+outside the checkout, and never prints an amount.
+
+`expenses.csv`, one row per expense split:
+
+| Column | Meaning |
+|---|---|
+| `date`, `month` | booking date, and its `YYYY-MM` for pivots |
+| `account` | account name |
+| `origin` | the source file that produced the transaction: `volksbank_csv`, `n26_csv`, `n26_json` |
+| `merchant` | canonical merchant, else the name on the statement, else the counterparty |
+| `description` | the raw bank text |
+| `category`, `subcategory` | top-level slug, and the child slug when the split is a child |
+| `item` | product name, else the receipt line's note |
+| `quantity`, `unit`, `unit_price_cents` | from a receipt line; empty when the row is not a receipt split |
+| `amount_cents` | the split's amount, integer cents, negative is spending. Authoritative |
+| `purchase_total_cents` | the whole transaction, repeated on every split of it |
+| `currency`, `txn_id`, `expense_id` | currency and identifiers |
+
+`manifest.json` beside it carries the row count, byte size, SHA-256,
+generation and the control total, so the copy in Drive can be checked
+without opening it.
+
+Mapping the shape the owner sketched on 2026-12-13:
+
+```json
+{ "expense": 3000, "origin": "penny", "category": ["food", "groceries"],
+  "detailed": [{ "item": "milk", "amount": 3000, "category": "food",
+                 "date": "2026-03-04", "value": 3000 }] }
+```
+
+- `expense` is the transaction (`purchase_total_cents`); each `detailed`
+  entry is an expense split row.
+- the `category` array is `category` + `subcategory`, the same two levels.
+- `amount` is `amount_cents`.
+- `value` is ambiguous beside `amount` and is not exported as a third
+  number: a split carries `quantity` and `unit_price_cents`, and
+  `amount_cents` is always the authoritative total.
+- `origin` **cannot be `penny` today**. The app records the bank file as
+  `statement.source`; a receipt split writes only the line note. Receipt
+  provenance needs one `origin` column on the canonical expense table,
+  added with the receipt feature. Until then `origin` is the bank source.
+- the item-level `category` is a single level in the sketch; the export
+  keeps both, because a split can sit on a child category.
+
+CSV rather than XLSX: one file, no dependency, and Sheets opens it
+directly. An XLSX can be downloaded from Sheets when a binary copy is
+needed. This sheet contains raw bank descriptions, so it is the most
+sensitive derived file in the system: private Drive only, never in this
+repository, never pasted into chat.
+
 ## Scale unknowns
 
 The brief says twelve tables but lists roughly nineteen names, and row

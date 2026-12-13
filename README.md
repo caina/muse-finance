@@ -67,6 +67,7 @@ python3 -m http.server 8080
 # The real pipeline, against a private DuckDB file outside the repo.
 go run ./cmd/finance build -db ~/money.duckdb -manifest-sha <64 hex> -out dist/read-model.json
 go run ./cmd/finance verify -file dist/read-model.json
+go run ./cmd/finance export -db ~/money.duckdb -out dist/export   # expenses.csv + manifest
 ```
 
 The read model is written to `dist/` (git-ignored) or outside the

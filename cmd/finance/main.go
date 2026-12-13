@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/caina/muse-finance/internal/duckdb"
+	"github.com/caina/muse-finance/internal/export"
 	"github.com/caina/muse-finance/internal/readmodel"
 )
 
@@ -37,6 +38,8 @@ func main() {
 		err = build(os.Args[2:])
 	case "verify":
 		err = verify(os.Args[2:])
+	case "export":
+		err = runExport(os.Args[2:])
 	case "help", "-h", "--help":
 		usage()
 		return
@@ -57,6 +60,7 @@ func usage() {
   finance build  -db <duckdb file> -manifest-sha <64 hex> [-generation 1]
                  [-sql sql] [-out dist/read-model.json] [-commit <sha>]
   finance verify -file <read model.json>
+  finance export -db <duckdb file> [-generation 1] [-sql sql] [-out dist/export]
 `)
 }
 
@@ -161,6 +165,57 @@ func verify(args []string) error {
 
 	fmt.Printf("%s: ok — %d months, generation %d, built %s\n",
 		*file, len(model.Months), model.Source.Generation, model.GeneratedAt)
+
+	return nil
+}
+
+// runExport writes the spreadsheet the owner keeps in Drive: one row per
+// expense split plus a manifest with the checksum and control total. It prints
+// counts and hashes only — never an amount.
+func runExport(args []string) error {
+	fs := flag.NewFlagSet("export", flag.ContinueOnError)
+	db := fs.String("db", "", "DuckDB file to read (keep it outside the repository)")
+	sqlDir := fs.String("sql", "sql", "directory holding expenses_export.sql")
+	out := fs.String("out", "dist/export", "directory for expenses.csv and manifest.json")
+	generation := fs.Int64("generation", 1, "canonical generation number")
+	commit := fs.String("commit", "", "pipeline git sha; defaults to git rev-parse --short HEAD")
+
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *db == "" {
+		return errors.New("-db is required")
+	}
+	if *commit == "" {
+		*commit = gitShort()
+	}
+	if err := guardOutputPath(*out); err != nil {
+		return err
+	}
+
+	query, err := os.ReadFile(filepath.Join(*sqlDir, "expenses_export.sql"))
+	if err != nil {
+		return err
+	}
+
+	data, err := duckdb.CSV(*db, string(query))
+	if err != nil {
+		return fmt.Errorf("export: %w", err)
+	}
+
+	manifest, err := export.Write(*out, data, export.Source{
+		Generation:     *generation,
+		PipelineCommit: *commit,
+	})
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("wrote %s\n  rows: %d, sha256: %s\n  manifest: %s\n",
+		filepath.Join(*out, export.FileName),
+		manifest.Files[0].Rows,
+		manifest.Files[0].Sha256,
+		filepath.Join(*out, export.ManifestName))
 
 	return nil
 }
