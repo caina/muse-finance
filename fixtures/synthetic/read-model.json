@@ -73,6 +73,14 @@
           "category": "rent",
           "amountCents": -120000
         }
+      ],
+      "income": [
+        {
+          "date": "2026-01-01",
+          "source": "Example Employer",
+          "category": "salary",
+          "amountCents": 320000
+        }
       ]
     },
     {
@@ -132,6 +140,14 @@
           "merchant": "LANDLORD",
           "category": "rent",
           "amountCents": -120000
+        }
+      ],
+      "income": [
+        {
+          "date": "2026-02-01",
+          "source": "Example Employer",
+          "category": "salary",
+          "amountCents": 320000
         }
       ]
     },
@@ -203,6 +219,14 @@
           "merchant": "LANDLORD",
           "category": "rent",
           "amountCents": -120000
+        }
+      ],
+      "income": [
+        {
+          "date": "2026-03-01",
+          "source": "Example Employer",
+          "category": "salary",
+          "amountCents": 335000
         }
       ]
     }

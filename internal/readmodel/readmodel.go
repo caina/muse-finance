@@ -55,6 +55,7 @@ type Month struct {
 	NetCents   int64      `json:"netCents"`
 	Categories []Category `json:"categories"`
 	Expenses   []Expense  `json:"expenses"`
+	Income     []Income   `json:"income"`
 }
 
 // Category is one top-level slice of the spending donut. cents is negative:
@@ -69,6 +70,16 @@ type Category struct {
 type Expense struct {
 	Date        string `json:"date"`
 	Merchant    string `json:"merchant"`
+	Category    string `json:"category"`
+	AmountCents int64  `json:"amountCents"`
+}
+
+// Income is one line of the month's income origin list, drawn under the
+// Income total so the figure can be checked at a glance. AmountCents is
+// positive and the lines sum to InCents.
+type Income struct {
+	Date        string `json:"date"`
+	Source      string `json:"source"`
 	Category    string `json:"category"`
 	AmountCents int64  `json:"amountCents"`
 }
@@ -88,6 +99,14 @@ type CategoryRow struct {
 	Slug  string `json:"slug"`
 	Name  string `json:"name"`
 	Cents int64  `json:"cents"`
+}
+
+type IncomeRow struct {
+	Month       string `json:"month"`
+	Date        string `json:"date"`
+	Source      string `json:"source"`
+	Category    string `json:"category"`
+	AmountCents int64  `json:"amountCents"`
 }
 
 type ExpenseRow struct {
@@ -119,7 +138,7 @@ func Decode(r io.Reader) (Model, error) {
 // Assemble turns the two query results into the document. Missing months are a
 // bug in the SQL, not something to paper over: if a month has spending but no
 // row, Validate will catch the sum mismatch.
-func Assemble(meta Source, months []MonthRow, cats []CategoryRow, expenses []ExpenseRow) Model {
+func Assemble(meta Source, months []MonthRow, cats []CategoryRow, expenses []ExpenseRow, income []IncomeRow) Model {
 	byMonth := make(map[string][]Category, len(months))
 	for _, c := range cats {
 		byMonth[c.Month] = append(byMonth[c.Month], Category{
@@ -134,6 +153,16 @@ func Assemble(meta Source, months []MonthRow, cats []CategoryRow, expenses []Exp
 		lines[e.Month] = append(lines[e.Month], Expense{
 			Date:        e.Date,
 			Merchant:    e.Merchant,
+			Category:    e.Category,
+			AmountCents: e.AmountCents,
+		})
+	}
+
+	incomeLines := make(map[string][]Income, len(months))
+	for _, e := range income {
+		incomeLines[e.Month] = append(incomeLines[e.Month], Income{
+			Date:        e.Date,
+			Source:      e.Source,
 			Category:    e.Category,
 			AmountCents: e.AmountCents,
 		})
@@ -169,6 +198,16 @@ func Assemble(meta Source, months []MonthRow, cats []CategoryRow, expenses []Exp
 		if monthLines == nil {
 			monthLines = []Expense{}
 		}
+		monthIncome := incomeLines[row.Month]
+		sort.Slice(monthIncome, func(i, j int) bool {
+			if monthIncome[i].AmountCents != monthIncome[j].AmountCents {
+				return monthIncome[i].AmountCents > monthIncome[j].AmountCents
+			}
+			return monthIncome[i].Date < monthIncome[j].Date
+		})
+		if monthIncome == nil {
+			monthIncome = []Income{}
+		}
 
 		model.Months = append(model.Months, Month{
 			Month:      row.Month,
@@ -177,6 +216,7 @@ func Assemble(meta Source, months []MonthRow, cats []CategoryRow, expenses []Exp
 			NetCents:   row.NetCents,
 			Categories: categories,
 			Expenses:   monthLines,
+			Income:     monthIncome,
 		})
 	}
 
@@ -271,6 +311,23 @@ func Validate(m Model) error {
 		}
 		if listed != month.OutCents {
 			return fmt.Errorf("%s: expenses sum to %d, outCents is %d", month.Month, listed, month.OutCents)
+		}
+
+		var incomeSum int64
+		for j, line := range month.Income {
+			incomeSum += line.AmountCents
+			if !datePattern.MatchString(line.Date) || line.Date[:7] != month.Month {
+				return fmt.Errorf("%s: income[%d].date %q is outside the month", month.Month, j, line.Date)
+			}
+			if line.AmountCents <= 0 {
+				return fmt.Errorf("%s: income[%d] is not an inflow (%d)", month.Month, j, line.AmountCents)
+			}
+			if line.Source == "" || line.Category == "" {
+				return fmt.Errorf("%s: income[%d] has an empty source or category", month.Month, j)
+			}
+		}
+		if incomeSum != month.InCents {
+			return fmt.Errorf("%s: income lines sum to %d, inCents is %d", month.Month, incomeSum, month.InCents)
 		}
 	}
 

@@ -1,0 +1,16 @@
+-- The month's income origin list, drawn under the Income total. One row per
+-- inflow split, transfers excluded, so the lines sum to inCents and the
+-- owner can see who the money came from.
+SELECT strftime(t.booked_on, '%Y-%m') AS month,
+       strftime(t.booked_on, '%Y-%m-%d') AS date,
+       coalesce(m.canonical_name, m.name, t.raw_counterparty, t.raw_description) AS source,
+       coalesce(parent.slug, c.slug, 'uncategorized') AS category,
+       e.amount_cents AS "amountCents"
+FROM expense e
+JOIN txn t ON t.id = e.txn_id
+LEFT JOIN category c ON c.id = e.category_id
+LEFT JOIN category parent ON parent.id = c.parent_id
+LEFT JOIN merchant m ON m.id = e.merchant_id
+WHERE coalesce(c.kind, '') <> 'transfer'
+  AND e.amount_cents > 0
+ORDER BY t.booked_on, e.amount_cents DESC;

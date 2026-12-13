@@ -73,7 +73,7 @@ function renderKpis(month) {
     '<article class="card kpi"><div class="kpi-body">' +
       '<span class="kpi-label">Income</span>' +
       '<p class="kpi-value in">' + esc(money(month.inCents, false)) + '</p>' +
-      '<span class="kpi-caption">this month</span>' +
+      incomeOrigin(month) +
     '</div></article>' +
     '<article class="card kpi"><div class="kpi-body">' +
       '<span class="kpi-label">Expenses</span>' +
@@ -85,6 +85,17 @@ function renderKpis(month) {
       '<p class="kpi-value ' + tone + '">' + sign + esc(money(Math.abs(net), false)) + '</p>' +
       '<span class="badge ' + tone + '">' + state + '</span>' +
     '</div></article>'
+}
+
+// Income origin: who the money came from, small under the Income total, so
+// the figure can be checked at a glance. Lines arrive largest first.
+function incomeOrigin(month) {
+  const lines = month.income || []
+  if (!lines.length) return '<span class="kpi-caption">this month</span>'
+  return '<ul class="income-origin">' + lines.map((line) =>
+    '<li><span>' + esc(line.source) + '</span>' +
+    '<span class="in">+' + esc(money(line.amountCents, false)) + '</span></li>'
+  ).join('') + '</ul>'
 }
 
 // The expense list: one line per split, oldest first.

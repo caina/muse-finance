@@ -47,6 +47,9 @@ is `docs/read-model.md`. The shape in short:
       ],
       "expenses": [
         { "date": "2026-11-04", "merchant": "REWE", "category": "food", "amountCents": -5000 }
+      ],
+      "income": [
+        { "date": "2026-11-01", "source": "Example Employer", "category": "salary", "amountCents": 335000 }
       ]
     }
   ]
@@ -62,6 +65,10 @@ Rules the renderer relies on:
 - `categories` are already rolled up to the top level; `cents` is negative.
 - `expenses` is one row per split, oldest first, negative amounts; the
   month's list is what the left column shows.
+- `income` is one row per inflow split, largest first, positive amounts,
+  summing to `inCents`. Render it as a small list directly under the
+  Income total: source left, amount right, smaller type than the total,
+  so the owner can see who the money came from and check the figure.
 - A month chunk is a few kilobytes, mostly the expense list; think in
   chunks, not in one whole-history payload.
 
