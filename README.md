@@ -51,6 +51,11 @@ a one-page Space renderer. The real ledger is not connected yet.
   manifest.
 - `docs/space-build-request.md` — the functional spec handed to Muse to
   build the Space.
+- Design: the dashboard's reference frames live in Figma,
+  [muse-finance](https://www.figma.com/design/gu2fYIGQHzeoOo84785t2R/muse-finance)
+  (desktop, phone, and category drilldown states, synthetic figures only).
+  Figma is where design changes are evaluated; the spec above is the
+  buildable translation of the approved frame.
 - `docs/space.md` — what a Muse Space can and cannot do, verified versus
   unverified.
 - `docs/migration-validation.md` — migration from DuckDB and the checks
