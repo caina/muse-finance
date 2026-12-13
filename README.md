@@ -30,6 +30,7 @@ a one-page Space renderer. The real ledger is not connected yet.
 | `sql/` | the SQL that produces the read model |
 | `prototype/` | local renderer that proves the read model and the UI; the real Space is built by Muse |
 | `fixtures/synthetic/` | invented data used by tests and the Space demo |
+| `Makefile` | the local runner: preview, check, and the pipeline targets |
 | `scripts/` | privacy scan, hook installer |
 
 ## Documents
@@ -59,19 +60,17 @@ a one-page Space renderer. The real ledger is not connected yet.
 ## Quick start
 
 ```sh
-./scripts/install-hooks.sh      # privacy + identity guards on push
-go test ./...
-
-# The prototype over the synthetic read model (never the ledger).
-python3 -m http.server 8080
-# open http://localhost:8080/prototype/
+make hooks        # privacy + identity guards on push
+make              # serve the prototype at http://127.0.0.1:8080/prototype/
+make check        # privacy scan, vet, tests, JS syntax
 
 # The real pipeline, against a private DuckDB file outside the repo.
-go run ./cmd/finance build -db ~/money.duckdb -manifest-sha <64 hex> -out dist/read-model.json
-go run ./cmd/finance verify -file dist/read-model.json
-go run ./cmd/finance export -db ~/money.duckdb -out dist/export   # expenses.csv + manifest
-go run ./cmd/finance chunks -file dist/read-model.json -out dist/push # Space import payloads
+make read-model DUCKDB=~/money.duckdb MANIFEST_SHA=<64 hex>
+make export DUCKDB=~/money.duckdb
+make chunks
 ```
+
+`make help` lists every target and its variables.
 
 The read model is written to `dist/` (git-ignored) or outside the
 checkout; `finance build` refuses any other path inside the repository.
