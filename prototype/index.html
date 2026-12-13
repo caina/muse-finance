@@ -30,10 +30,7 @@
       <section class="card list" aria-labelledby="list-title">
         <header class="card-head">
           <h2 id="list-title" class="card-title">Expenses</h2>
-          <p class="card-desc">
-            <span id="expenseCount"></span>
-            <button id="clearDrill" class="link" type="button" hidden>show all</button>
-          </p>
+          <p id="expenseCount" class="card-desc"></p>
         </header>
         <div class="card-body">
           <ol id="expenses" class="expenses"></ol>
@@ -71,10 +68,7 @@
               <h2 id="chart-title" class="card-title">Spending by category</h2>
               <p class="card-desc">Top level, rolled up</p>
             </header>
-            <div class="card-body">
-              <div id="donut" class="donut-wrap"></div>
-              <ol id="legend" class="legend"></ol>
-            </div>
+            <div class="card-body" id="categoryBody"></div>
           </section>
         </div>
       </div>

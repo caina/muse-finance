@@ -162,15 +162,6 @@ body {
   font-size: 0.75rem;
 }
 
-.link {
-  margin-left: 8px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--brand);
-  font: inherit;
-  cursor: pointer;
-}
 
 .card-body { padding: 16px 20px; }
 
@@ -388,6 +379,46 @@ body {
 
 .donut-total strong { font-size: 1.0625rem; font-weight: 600; }
 
+/* Category drilldown, inside the category card */
+.drill-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.drill-back {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.drill-back:hover { background: var(--surface-raised); color: var(--ink); }
+
+.drill-trail {
+  flex: 1 1 auto;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+}
+
+.drill-trail span { color: var(--ink-muted); }
+.drill-trail .sep { color: var(--ink-faint); }
+.drill-trail strong { font-weight: 600; }
+
+.drill-total { flex: 0 0 auto; font-size: 0.875rem; font-weight: 500; }
+
+.drill-lines { margin-top: 2px; }
+
 /* Legend */
 .legend {
   list-style: none;
@@ -533,6 +564,8 @@ body {
     gap: 28px;
     align-items: start;
   }
+
+  .chart .card-body.drilling { display: block; }
 
   .chart .donut-wrap { margin: 0; }
 
