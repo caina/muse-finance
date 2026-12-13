@@ -60,3 +60,19 @@ func CSV(dbPath, query string) ([]byte, error) {
 
 	return out, nil
 }
+
+// Exec runs a script of one or more statements. -bail stops at the first error
+// so a half-applied script cannot continue; the connection closing rolls the
+// transaction back.
+func Exec(dbPath, script string) error {
+	cmd := exec.Command("duckdb", "-bail", "-c", script, dbPath)
+
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("duckdb: %w: %s", err, strings.TrimSpace(stderr.String()))
+	}
+
+	return nil
+}

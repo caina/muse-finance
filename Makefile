@@ -6,9 +6,11 @@ PORT ?= 8080
 DUCKDB ?= $(HOME)/money.duckdb
 MANIFEST_SHA ?=
 GENERATION ?= 1
+RECEIPT ?=
+APPLY ?=
 
 .DEFAULT_GOAL := preview
-.PHONY: preview help test check build read-model verify export chunks hooks clean
+.PHONY: preview help test check build read-model verify export chunks receipt hooks clean
 
 preview:
 	@echo "prototype: http://127.0.0.1:$(PORT)/prototype/   (Ctrl-C to stop)"
@@ -24,6 +26,7 @@ help:
 	  'make verify          verify dist/read-model.json' \
 	  'make export          write dist/export/expenses.csv from DUCKDB' \
 	  'make chunks          cut dist/read-model.json into Space payloads' \
+	  'make receipt         merge RECEIPT=<file> into DUCKDB (APPLY=1 to write)' \
 	  'make hooks           install the privacy and identity git hooks' \
 	  'make clean           remove dist/' \
 	  '' \
@@ -53,6 +56,10 @@ export:
 
 chunks:
 	go run ./cmd/finance chunks -file dist/read-model.json -out dist/push
+
+receipt:
+	@test -n "$(RECEIPT)" || { echo "set RECEIPT=receipt.json [APPLY=1]"; exit 1; }
+	go run ./cmd/finance receipt -file "$(RECEIPT)" -db "$(DUCKDB)" $(if $(APPLY),-apply)
 
 hooks:
 	./scripts/install-hooks.sh

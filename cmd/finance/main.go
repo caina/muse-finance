@@ -25,6 +25,7 @@ import (
 	"github.com/caina/muse-finance/internal/export"
 	"github.com/caina/muse-finance/internal/push"
 	"github.com/caina/muse-finance/internal/readmodel"
+	"github.com/caina/muse-finance/internal/receipt"
 )
 
 func main() {
@@ -43,6 +44,8 @@ func main() {
 		err = runExport(os.Args[2:])
 	case "chunks":
 		err = runChunks(os.Args[2:])
+	case "receipt":
+		err = runReceipt(os.Args[2:])
 	case "help", "-h", "--help":
 		usage()
 		return
@@ -65,6 +68,7 @@ func usage() {
   finance verify -file <read model.json>
   finance export -db <duckdb file> [-generation 1] [-sql sql] [-out dist/export]
   finance chunks [-file dist/read-model.json] [-out dist/push] [-months-per-chunk 6]
+  finance receipt -file receipt.json -db <duckdb file> [-apply]
 `)
 }
 
@@ -271,6 +275,140 @@ func runChunks(args []string) error {
 		len(plan.Chunks), *perChunk, *out, plan.Months, filepath.Join(*out, "plan.json"))
 
 	return nil
+}
+
+// runReceipt validates an extracted receipt and, with -apply, merges it into
+// the bank transaction it belongs to. Without -apply it is a dry run: what
+// would be replaced, and with how many lines.
+func runReceipt(args []string) error {
+	fs := flag.NewFlagSet("receipt", flag.ContinueOnError)
+	file := fs.String("file", "", "receipt document from the extraction")
+	db := fs.String("db", "", "DuckDB ledger to split into")
+	apply := fs.Bool("apply", false, "write the split (default is a dry run)")
+	replace := fs.Bool("replace", false, "overwrite a transaction that is already categorised")
+
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *file == "" || *db == "" {
+		return errors.New("-file and -db are required")
+	}
+
+	f, err := os.Open(*file)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	doc, err := receipt.Decode(f)
+	if err != nil {
+		return fmt.Errorf("%s: %w", *file, err)
+	}
+
+	txn, err := resolveTransaction(*db, doc)
+	if err != nil {
+		return err
+	}
+	if txn.AmountCents != -doc.TotalCents {
+		return fmt.Errorf("receipt total %d does not match transaction %s amount %d",
+			doc.TotalCents, txn.ID, txn.AmountCents)
+	}
+
+	lines := receipt.Lines(doc)
+	fmt.Printf("receipt %s %s, %d lines\n  transaction %s on %s\n",
+		doc.Origin, doc.Store, len(lines), txn.ID, txn.BookedOn)
+
+	if !*apply {
+		fmt.Println("  dry run: nothing written; pass -apply to split")
+		return nil
+	}
+
+	if !*replace {
+		var rows []struct {
+			N int `json:"n"`
+		}
+		query := fmt.Sprintf(`SELECT count(*) AS n FROM expense
+			WHERE txn_id = '%s' AND category_id IS NOT NULL`, txn.ID)
+		if err := duckdb.Query(*db, query, &rows); err != nil {
+			return err
+		}
+		if len(rows) > 0 && rows[0].N > 0 {
+			return fmt.Errorf("transaction %s is already categorised; pass -replace to overwrite it", txn.ID)
+		}
+	}
+
+	if err := ensureOriginColumn(*db); err != nil {
+		return err
+	}
+	if err := duckdb.Exec(*db, receipt.MergeScript(txn.ID, doc.Origin, lines)); err != nil {
+		return err
+	}
+
+	fmt.Printf("  applied: %d expense rows now split %s\n", len(lines), txn.ID)
+
+	return nil
+}
+
+type resolvedTxn struct {
+	ID          string `json:"id"`
+	BookedOn    string `json:"bookedOn"`
+	AmountCents int64  `json:"amountCents"`
+}
+
+// resolveTransaction finds the one transaction a receipt belongs to. Zero or
+// several candidates is an error: a receipt never guesses.
+func resolveTransaction(dbPath string, doc receipt.Document) (resolvedTxn, error) {
+	var txns []resolvedTxn
+
+	if doc.TxnID != "" {
+		query := fmt.Sprintf(`SELECT id, strftime(booked_on, '%%Y-%%m-%%d') AS "bookedOn",
+			amount_cents AS "amountCents" FROM txn WHERE id = '%s'`, doc.TxnID)
+		if err := duckdb.Query(dbPath, query, &txns); err != nil {
+			return resolvedTxn{}, err
+		}
+	} else {
+		query := fmt.Sprintf(`SELECT id, strftime(booked_on, '%%Y-%%m-%%d') AS "bookedOn",
+			amount_cents AS "amountCents" FROM txn
+			WHERE amount_cents = %d
+			  AND booked_on BETWEEN CAST('%s' AS DATE) - INTERVAL 2 DAY
+			                    AND CAST('%s' AS DATE) + INTERVAL 2 DAY
+			ORDER BY booked_on`, doc.Match.AmountCents, doc.Match.Date, doc.Match.Date)
+		if err := duckdb.Query(dbPath, query, &txns); err != nil {
+			return resolvedTxn{}, err
+		}
+	}
+
+	switch len(txns) {
+	case 0:
+		return resolvedTxn{}, errors.New("no transaction matches this receipt")
+	case 1:
+		return txns[0], nil
+	default:
+		ids := make([]string, len(txns))
+		for i, txn := range txns {
+			ids[i] = txn.ID
+		}
+		return resolvedTxn{}, fmt.Errorf("%d transactions match this receipt, name one with txnId: %s",
+			len(txns), strings.Join(ids, ", "))
+	}
+}
+
+// ensureOriginColumn adds the column the old ledger never had. It is additive
+// and nullable, so the old app keeps working against the same file.
+func ensureOriginColumn(dbPath string) error {
+	var rows []struct {
+		N int `json:"n"`
+	}
+	query := `SELECT count(*) AS n FROM information_schema.columns
+		WHERE table_name = 'expense' AND column_name = 'origin'`
+	if err := duckdb.Query(dbPath, query, &rows); err != nil {
+		return err
+	}
+	if len(rows) > 0 && rows[0].N > 0 {
+		return nil
+	}
+
+	return duckdb.Exec(dbPath, "ALTER TABLE expense ADD COLUMN origin TEXT;\n")
 }
 
 // guardOutputPath keeps the read model out of the work tree. This is the code

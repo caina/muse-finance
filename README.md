@@ -43,6 +43,8 @@ a one-page Space renderer. The real ledger is not connected yet.
   spending breakdown.
 - `docs/import.md` — how the whole history reaches a Space: build, chunk,
   push, verify.
+- `docs/receipt-import.md` — the receipt document the AI emits, and the
+  merge rules into a bank transaction.
 - `docs/current-app-brief.md` — the existing local app as it is today.
 - `docs/architecture.md` — the pipeline architecture in detail.
 - `docs/data-contracts.md` — canonical CSV rules, generations and the
@@ -68,6 +70,9 @@ make check        # privacy scan, vet, tests, JS syntax
 make read-model DUCKDB=~/money.duckdb MANIFEST_SHA=<64 hex>
 make export DUCKDB=~/money.duckdb
 make chunks
+
+# Receipts the AI extracted; dry run first, -apply to split.
+go run ./cmd/finance receipt -file receipt.json -db ~/money.duckdb
 ```
 
 `make help` lists every target and its variables.
