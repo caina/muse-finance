@@ -1,22 +1,43 @@
-/* Mobile-first: the phone is the primary screen. Desktop gets the old app's
-   shape back — expense list on the left, donut on the right. */
+/* Tokens and card language copied from the first money_app, so the Space reads
+   as the same product: canvas #0d0d0f, surface #17171c, one radius scale,
+   Inter, a card header with a hairline, violet charts, green/red text. */
 :root {
-  --bg: #101014;
-  --card: #17171c;
-  --line: #26262e;
-  --ink: #f3f3f5;
-  --muted: #9595a3;
-  --good: #4fd18b;
-  --bad: #ff6b6b;
-  --radius: 20px;
+  --canvas: #0d0d0f;
+  --surface: #17171c;
+  --surface-raised: #1e1e25;
+  --line: rgba(255, 255, 255, 0.06);
+  --line-strong: rgba(255, 255, 255, 0.12);
+  --ink: #ffffff;
+  --ink-muted: #a1a1aa;
+  --ink-faint: #6f6f79;
 
-  --c0: #7c9cff;
-  --c1: #4fd18b;
-  --c2: #ffb454;
-  --c3: #ff6b8a;
-  --c4: #a78bfa;
-  --c5: #4dd0e1;
-  --c6: #8d8d99;
+  --brand: #8b5cf6;
+  --brand-2: #a855f7;
+  --brand-soft: rgba(139, 92, 246, 0.14);
+
+  /* Text-safe data colours. The chart series use the violet/rose pair, exactly
+     as the old dashboard does. */
+  --in: #22c55e;
+  --out: #ef4444;
+  --chart-in: #8b5cf6;
+  --chart-out: #f43f5e;
+
+  --radius: 1rem;
+  --radius-sm: 0.75rem;
+
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 1px 2px rgba(0, 0, 0, 0.5),
+    0 12px 32px -18px rgba(0, 0, 0, 0.8);
+
+  /* Category palette, purple-forward, first seven of the old list. */
+  --c0: #8b5cf6;
+  --c1: #c084fc;
+  --c2: #6366f1;
+  --c3: #a855f7;
+  --c4: #818cf8;
+  --c5: #d8b4fe;
+  --c6: #7c3aed;
 }
 
 * { box-sizing: border-box; }
@@ -25,11 +46,13 @@ html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--canvas);
   color: var(--ink);
-  font: 16px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 16px/1.5 "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-variant-numeric: tabular-nums;
-  /* A long path or token must never widen a phone screen. */
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   overflow-wrap: break-word;
 }
 
@@ -46,184 +69,193 @@ body {
 .proto {
   margin: 0 0 18px;
   padding: 10px 12px;
-  border: 1px dashed var(--line);
-  border-radius: 12px;
-  color: var(--muted);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--ink-faint);
   font-size: 0.75rem;
   line-height: 1.4;
 }
 
-.proto code { font-size: 0.72rem; color: #c9c9d4; overflow-wrap: anywhere; }
+.proto code { font-size: 0.72rem; color: var(--ink-muted); overflow-wrap: anywhere; }
 
-.head { margin-bottom: 14px; }
+/* Header: the note on the left, the month control on the right. */
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 16px;
+}
 
 h1 {
-  margin: 0 0 10px;
-  font-size: 0.8rem;
+  margin: 0;
+  font-size: 1.125rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
+  letter-spacing: -0.01em;
+}
+
+.head-note {
+  margin: 2px 0 0;
+  color: var(--ink-muted);
+  font-size: 0.875rem;
 }
 
 .month {
   display: flex;
   align-items: center;
-  gap: 4px;
-  background: var(--card);
+  gap: 2px;
+  height: 2.25rem;
+  background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 4px;
+  border-radius: var(--radius-sm);
+  padding: 0 4px;
 }
 
 .step {
   flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
+  width: 2rem;
+  height: 1.75rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: 0.5rem;
   background: transparent;
   color: var(--ink);
-  font-size: 1.6rem;
+  font-size: 1.15rem;
   line-height: 1;
   cursor: pointer;
 }
 
-.step:active:not(:disabled) { background: #22222b; }
-.step:disabled { color: #4a4a55; cursor: default; }
+.step:active:not(:disabled) { background: var(--surface-raised); }
+.step:disabled { color: var(--ink-faint); opacity: 0.5; cursor: default; }
 
 .month-label {
   flex: 1 1 auto;
   margin: 0;
+  padding: 0 8px;
   text-align: center;
-  font-weight: 600;
-  font-size: 0.95rem;
+  font-weight: 500;
+  font-size: 0.875rem;
 }
 
+/* Cards: the old app's surface, hairline border, soft depth. */
 .card {
-  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 20px;
+  box-shadow: var(--shadow-card);
   margin-top: 14px;
 }
 
-.card-title {
-  margin: 0 0 4px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
 }
 
-.card-title .count { color: #6f6f7d; font-weight: 400; }
+.card-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
 
-/* The month's totals: money in green, money out red, net by its sign. */
+.card-desc {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+}
+
+.card-body { padding: 16px 20px; }
+
+/* Totals: three cards, money in green, money out red. */
 .kpis {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  padding: 20px 20px 18px;
+  gap: 12px;
 }
 
-.kpi .label {
+.kpis .card { margin-top: 0; }
+
+.kpi-body { padding: 16px 20px 18px; }
+
+.kpi-label {
   display: block;
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
+  color: var(--ink-muted);
+  font-size: 0.75rem;
 }
 
-.kpi .value {
+.kpi-value {
+  display: block;
+  margin: 2px 0 0;
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.kpi-caption {
   display: block;
   margin-top: 2px;
-  font-size: clamp(1.5rem, 6.5vw, 2rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  color: var(--ink-faint);
+  font-size: 0.6875rem;
 }
 
-.kpi.good .value { color: var(--good); }
-.kpi.bad .value { color: var(--bad); }
-.kpi.neutral .value { color: var(--ink); }
+.kpi-value.in { color: var(--in); }
+.kpi-value.out { color: var(--out); }
 
 .kpi.net { grid-column: 1 / -1; }
-.kpi.net .state { margin-top: 6px; }
+.kpi.net .kpi-body { display: flex; flex-direction: column; align-items: flex-start; }
 
-.state {
-  display: inline-block;
-  padding: 3px 10px;
+.badge {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.6875rem;
+  font-weight: 500;
 }
 
-.state.good { color: var(--good); background: rgb(79 209 139 / 12%); }
-.state.bad { color: var(--bad); background: rgb(255 107 107 / 12%); }
-.state.neutral { color: var(--muted); background: #22222b; }
+.badge.in { color: var(--in); background: rgb(34 197 94 / 12%); }
+.badge.out { color: var(--out); background: rgb(239 68 68 / 12%); }
+.badge.neutral { color: var(--ink-muted); background: var(--surface-raised); }
 
 .layout { display: grid; gap: 0; }
 .stack { display: grid; gap: 0; }
 
-/* On a phone the page is the totals and the donut. The expense list and the
-   income bar chart are desktop-only; they are not rendered there at all. */
+/* A phone shows the totals and the donut. The expense list and the bar chart
+   are desktop-only; they are not rendered there at all. */
 @media (max-width: 899px) {
   .list,
   .bars { display: none; }
 }
 
-.bars-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.bar-legend {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin: 0;
-  font-size: 0.72rem;
-  color: var(--muted);
-}
-
-.bar-legend .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 3px;
-}
-
-.bar-legend .dot.in { background: var(--good); }
-.bar-legend .dot.out { background: var(--bad); margin-left: 8px; }
-
-.bars svg { display: block; width: 100%; max-width: 32rem; height: auto; margin: 12px auto 0; }
-.bar-in { fill: var(--good); }
-.bar-out { fill: var(--bad); }
-.bar-axis { stroke: var(--line); stroke-width: 1; }
-.bar-label { fill: var(--muted); font-size: 10px; }
-
+/* Expense list */
 .expenses {
   list-style: none;
-  margin: 6px 0 0;
+  margin: 0;
   padding: 0;
-  display: grid;
-  gap: 2px;
 }
 
 .expenses li {
   display: grid;
-  grid-template-columns: 3.2rem minmax(0, 1fr) auto;
+  grid-template-columns: 3.4rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  padding: 9px 6px;
-  border-radius: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
 }
 
-.expenses .date { color: var(--muted); font-size: 0.76rem; }
+.expenses li:last-child { border-bottom: 0; }
+
+.expenses .date {
+  color: var(--ink-faint);
+  font-size: 0.75rem;
+}
 
 .expenses .merchant,
 .expenses .cat {
@@ -233,16 +265,20 @@ h1 {
   white-space: nowrap;
 }
 
-.expenses .merchant { font-size: 0.9rem; }
-.expenses .cat { color: var(--muted); font-size: 0.72rem; }
+.expenses .merchant { font-size: 0.875rem; }
+.expenses .cat { color: var(--ink-muted); font-size: 0.6875rem; }
 
-.expenses .amt { font-weight: 600; font-size: 0.88rem; }
+.expenses .amt {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
 
+/* Donut */
 .donut-wrap {
   display: grid;
   place-items: center;
   position: relative;
-  margin: 14px 0 18px;
+  margin: 4px 0 14px;
 }
 
 .donut-wrap svg {
@@ -268,20 +304,19 @@ h1 {
 }
 
 .donut-total span {
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--ink-faint);
 }
 
-.donut-total strong { font-size: 1.05rem; font-weight: 600; }
+.donut-total strong { font-size: 1.0625rem; font-weight: 600; }
 
+/* Legend */
 .legend {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 2px;
 }
 
 .legend li {
@@ -289,25 +324,24 @@ h1 {
   grid-template-columns: 12px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 10px;
-  padding: 11px 8px;
-  border-radius: 12px;
-  font-size: 0.9rem;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.875rem;
   cursor: pointer;
 }
 
-.legend li:active { background: #22222b; }
-.legend li.is-active { background: #22222b; }
+.legend li:last-child { border-bottom: 0; }
+.legend li.is-active { background: var(--surface-raised); }
 
-.legend .sw { width: 12px; height: 12px; border-radius: 4px; }
-
-.legend .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.legend .amt { font-weight: 600; }
+.legend .sw { width: 10px; height: 10px; border-radius: 3px; }
+.legend .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); }
+.legend .amt { font-weight: 500; }
 
 .legend .share {
   min-width: 3.2rem;
   text-align: right;
-  color: var(--muted);
-  font-size: 0.82rem;
+  color: var(--ink-faint);
+  font-size: 0.75rem;
 }
 
 .arc.c0 { stroke: var(--c0); }
@@ -326,63 +360,93 @@ h1 {
 .sw.c5 { background: var(--c5); }
 .sw.c6 { background: var(--c6); }
 
+/* Bars */
+.bar-legend {
+  display: flex;
+  gap: 16px;
+  margin: 0 0 8px;
+  color: var(--ink-faint);
+  font-size: 0.6875rem;
+}
+
+.bar-legend .key { display: inline-flex; align-items: center; gap: 5px; }
+.bar-legend .sw { width: 8px; height: 8px; border-radius: 2px; }
+.bar-legend .sw.in { background: var(--chart-in); }
+.bar-legend .sw.out { background: var(--chart-out); }
+
+.bars svg {
+  display: block;
+  width: 100%;
+  max-width: 34rem;
+  height: auto;
+  margin: 0 auto;
+}
+
+.bar-in { fill: var(--chart-in); }
+.bar-out { fill: var(--chart-out); }
+.bar-grid { stroke: rgba(255, 255, 255, 0.05); stroke-dasharray: 3 4; }
+.bar-axis { stroke: rgba(255, 255, 255, 0.08); }
+.bar-label { fill: var(--ink-muted); font-size: 10px; }
+.bar-axis-label { fill: var(--ink-faint); font-size: 10px; }
+
 .empty {
-  padding: 22px 8px;
+  padding: 22px 0;
   text-align: center;
-  color: var(--muted);
-  font-size: 0.9rem;
+  color: var(--ink-muted);
+  font-size: 0.875rem;
 }
 
 .fresh {
   overflow-wrap: anywhere;
   margin-top: 18px;
   text-align: center;
-  color: #6f6f7d;
-  font-size: 0.72rem;
+  color: var(--ink-faint);
+  font-size: 0.6875rem;
   line-height: 1.5;
 }
 
-:focus-visible { outline: 2px solid #7c9cff; outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
-/* Desktop: the old app's shape — list on the left, donut on the right,
-   the month's totals across the top. */
+/* Desktop: the old dashboard's shape — list on the left, charts on the right. */
 @media (min-width: 900px) {
   .app {
     max-width: 76rem;
-    padding: 28px 32px 40px;
+    padding: 24px 32px 40px;
   }
 
   .head {
-    display: flex;
-    align-items: center;
+    flex-direction: row;
+    align-items: flex-end;
     justify-content: space-between;
     gap: 24px;
-    margin-bottom: 0;
+    margin-bottom: 18px;
   }
 
-  h1 { margin: 0; }
-
-  .month { width: 20rem; }
+  .month { width: 16rem; flex: 0 0 auto; }
 
   .kpis {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: start;
-    padding: 22px 24px;
+    gap: 14px;
   }
 
   .kpi.net { grid-column: auto; }
+  .kpi.net .kpi-body { align-items: flex-start; }
 
   .layout {
-    grid-template-columns: minmax(20rem, 24rem) minmax(0, 1fr);
+    grid-template-columns: minmax(19rem, 23rem) minmax(0, 1fr);
     gap: 14px;
     align-items: start;
   }
 
-  .list { display: block; }
+  .list { display: flex; }
 
-  .expenses { max-height: 56vh; overflow-y: auto; }
+  .list .card-body { padding-top: 6px; padding-bottom: 10px; }
 
-  .chart .donut-wrap svg { width: min(240px, 20vw); }
+  .expenses li { padding: 11px 0; }
+
+  .chart .donut-wrap svg { width: min(230px, 16vw); }
+
+  .stack { gap: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

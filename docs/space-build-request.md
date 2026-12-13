@@ -102,6 +102,43 @@ an error. One month per chunk must be a valid call.
 Optional if the page can query the database directly, required if it cannot.
 Returns the same document for the months stored.
 
+## Visual language — match the first money_app
+
+The Space must read as the same product as the local app it replaces. Do
+not invent a theme; use these values, which are the ones in
+`prototype/style.css`.
+
+| Token | Value |
+|---|---|
+| Canvas | `#0d0d0f` |
+| Card surface | `#17171c` |
+| Raised surface (hover/active) | `#1e1e25` |
+| Hairline | `rgba(255,255,255,0.06)` |
+| Strong hairline | `rgba(255,255,255,0.12)` |
+| Ink / muted / faint | `#ffffff` / `#a1a1aa` / `#6f6f79` |
+| Brand | `#8b5cf6` |
+| Money in, as text | `#22c55e` |
+| Money out, as text | `#ef4444` |
+| Income series, in charts | `#8b5cf6` |
+| Spending series, in charts | `#f43f5e` |
+
+- Category palette, purple-forward, in order: `#8b5cf6`, `#c084fc`,
+  `#6366f1`, `#a855f7`, `#818cf8`, `#d8b4fe`, `#7c3aed`.
+- Type: Inter, then the system stack. Card titles 14 px semibold in white;
+  card descriptions 12 px muted; KPI labels 12 px muted; KPI values 28 px
+  semibold; captions 11 px faint.
+- Cards: 1 rem radius, 1 px hairline border, soft shadow with an inset top
+  highlight (never a hard drop shadow), header with a bottom hairline and
+  16 by 20 px padding.
+- Figures: tabular numerals, de-DE currency (`1.234,56 €`), a typographic
+  minus rather than a hyphen.
+- Donut: 3 px gaps between slices, no labels on the ring, the total in the
+  middle.
+- Bars: 3 px radius, dashed hairline grid, month labels beneath, violet for
+  income and rose for spending — not the green/red text pair.
+- No uppercase card titles, no blue or green donut palettes, no grey cards
+  without the violet accent.
+
 ## The page
 
 One screen, the old app's shape on desktop: **totals across the top, the
