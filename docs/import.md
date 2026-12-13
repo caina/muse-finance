@@ -5,6 +5,28 @@ cannot be handed a file and cannot fetch one; the only channel is the
 `push_read_model` action Muse invokes. This is the procedure around that
 action.
 
+## Moving the existing ledger to the other machine
+
+The migration source is the DuckDB file the local app writes. It travels as
+the file itself, not as a CSV or Parquet export:
+
+1. Stop the local app, so the writer lock is released and the WAL is clean.
+2. Copy `var/money.duckdb` to a private path under the home directory. It is
+   one file, about 26 MB.
+3. Upload it to the private Drive folder from that absolute path.
+4. On the Muse machine, download it into a workspace directory outside any
+   git checkout, and point every command at it with `-db`.
+
+Why not `EXPORT DATABASE`: DuckDB refuses it here, because `category` has a
+self-referencing foreign key. A table-by-table Parquet dump would work around
+that, but it drops the unique constraints the import depends on —
+`statement(account_id, file_hash)` and `txn(account_id, dedup_key)`. A restored
+ledger without them is no longer idempotent, which is worse than a 26 MB
+upload.
+
+The file is the ledger until canonical CSV generations exist. It never enters
+this repository, and `scripts/privacy-scan.sh` enforces that.
+
 ## 1. Build the read model
 
 ```sh

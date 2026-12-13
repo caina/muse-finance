@@ -118,6 +118,11 @@ Two entry points, both run by Muse on its machine against the private ledger.
   re-import when the transaction is already categorised (`-replace` overrides)
   and adds the `origin` column when the ledger predates it.
 
+The ledger itself moves between machines as the `.duckdb` file — stop the app,
+copy it, upload it to the private Drive folder. It is never exported to CSV or
+Parquet for transfer, because that loses the unique constraints the import
+relies on. See `docs/import.md`.
+
 The import is the only thing that writes to the ledger. The read model,
 exports and pushes are all derived, and rebuilding them is always safe.
 
