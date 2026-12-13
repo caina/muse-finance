@@ -86,13 +86,6 @@ body {
   margin-bottom: 16px;
 }
 
-h1 {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
 .head-note {
   margin: 2px 0 0;
   color: var(--ink-muted);

@@ -157,6 +157,8 @@ breakpoint at 900 px decides which.
   signal: the sign and the word are always rendered.
 - **Month selector** in the header: arrows plus the month label, latest
   month selected by default. Selection is client-side, no request.
+- No page title above the controls. The header is the line of context (for
+  example "6 expenses in March 2026.") and the month selector, nothing else.
 
 ### Desktop, 900 px and wider
 
