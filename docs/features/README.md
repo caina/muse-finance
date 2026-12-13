@@ -10,3 +10,7 @@ examples only — the privacy rules in `AGENTS.md` apply here as everywhere.
   going up or down, and why: category trend cards, rolling averages,
   deltas against a baseline, fuel price/volume decomposition, supermarket
   per-trip averages, sparklines, year-over-year comparison.
+- [Liabilities and sinking funds](liabilities-and-sinking-funds.md) —
+  how much of the financed car is already paid, what recurring payments
+  are coming, and how much to set aside monthly so a balloon payment is
+  covered without touching the emergency fund.
