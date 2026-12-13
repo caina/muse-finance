@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "kind": "finance.receipt",
+  "txnId": "6f1c2a4e-0000-4000-8000-000000000001",
+  "origin": "penny",
+  "store": "PENNY MARKT",
+  "date": "2026-03-04",
+  "receiptNumber": "4711",
+  "currency": "EUR",
+  "totalCents": 1254,
+  "items": [
+    { "name": "MILCH 1,5%", "amountCents": 125, "quantity": "1", "unit": "l", "unitPriceCents": 125, "category": "groceries" },
+    { "name": "BROT", "amountCents": 249, "quantity": "1", "unit": "piece", "unitPriceCents": 249, "category": "groceries" },
+    { "name": "KARTOFFELN", "amountCents": 880, "quantity": "2", "unit": "kg", "unitPriceCents": 440, "category": "groceries" }
+  ],
+  "discounts": [],
+  "deposits": []
+}
