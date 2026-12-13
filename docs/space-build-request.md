@@ -196,14 +196,14 @@ breakpoint at 900 px decides which.
       left and the ranked legend on the right.
   - **Spending by category**: top 6 slices plus "Other", the month's
     spending in the centre, a ranked legend (swatch, name, amount, share).
-    Tapping a slice or its legend row **drills the expense list into that
-    category**: the list's title becomes the category name, its count and
-    its lines are that category only, and a small "show all" control clears
-    it. Tapping the same slice again clears it too. "Other" is a roll-up of
-    several categories, so it does not drill. On a phone the list is not
-    rendered, so a tap only highlights the slice.
-    The drill is client-side: `expenses[].category` is already the top-level
-    slug, so no request and no extra field.
+    Tapping a slice or its legend row **opens that category inside the
+    card**, the way the first money_app did: the donut is replaced by a
+    breadcrumb row — a back control, then "All › Transport" — with the
+    category's total on the right and every transaction of the month inside
+    it beneath, oldest first, amount on the right. Back restores the donut.
+    "Other" is a roll-up of several categories, so it does not open.
+    The whole drill is client-side: `expenses[].category` is already the
+    top-level slug, so no request and no extra field.
   - **Income vs spending: a vertical grouped bar chart.** One group per
     month, the last six ending at the selected month. Two vertical bars per
     group: income in violet `#8b5cf6`, spending in rose `#f43f5e`, about

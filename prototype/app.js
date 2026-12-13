@@ -57,8 +57,7 @@ function showError(message) {
   el('headNote').textContent = ''
   el('kpis').innerHTML = '<p class="empty">' + esc(message) + '</p>'
   el('expenses').innerHTML = ''
-  el('donut').innerHTML = ''
-  el('legend').innerHTML = ''
+  el('categoryBody').innerHTML = ''
   el('bars').innerHTML = ''
   el('freshness').textContent = ''
 }
@@ -100,24 +99,15 @@ function incomeOrigin(month) {
   ).join('') + '</ul>'
 }
 
-// The expense list: one line per split, oldest first. Drilled into a
-// category, it shows only that category's lines.
+// The expense list: every split of the month, oldest first.
 function renderExpenses(month) {
-  const all = month.expenses || []
-  const rows = drill === null ? all : all.filter((expense) => expense.category === drill)
+  const rows = month.expenses || []
 
-  const name = drill === null
-    ? 'Expenses'
-    : (month.categories.find((category) => category.slug === drill) || { name: drill }).name
-
-  el('list-title').textContent = name
-  el('clearDrill').hidden = drill === null
   el('expenseCount').textContent =
     rows.length === 0 ? 'none' : rows.length + (rows.length === 1 ? ' line' : ' lines')
 
   if (rows.length === 0) {
-    el('expenses').innerHTML = '<li class="empty">' +
-      esc(drill === null ? 'No expenses recorded' : 'No lines in this category') + '</li>'
+    el('expenses').innerHTML = '<li class="empty">No expenses recorded</li>'
     return
   }
 
@@ -157,13 +147,61 @@ function describe(items, total) {
     item.name + ' ' + ((item.cents / total) * 100).toFixed(0) + '%').join(', ')
 }
 
+function categoryOf(month, slug) {
+  return month.categories.find((category) => category.slug === slug) ||
+    { slug: slug, name: slug, cents: 0 }
+}
+
+// The drilldown, the way the first money_app did it: the card's surface is
+// replaced by the branch that leads back, the category's total, and every
+// transaction inside it.
+function drilldown(month, slug) {
+  const category = categoryOf(month, slug)
+  const lines = (month.expenses || []).filter((expense) => expense.category === slug)
+
+  const rows = lines.map((expense) =>
+    '<li>' +
+      '<span class="date">' + esc(dayLabel(expense.date)) + '</span>' +
+      '<span class="what">' +
+        '<span class="merchant">' + esc(expense.merchant) + '</span>' +
+        '<span class="cat">' + esc(expense.category) + '</span>' +
+      '</span>' +
+      '<span class="amt">−' + esc(money(Math.abs(expense.amountCents), true)) + '</span>' +
+    '</li>'
+  ).join('')
+
+  return '<div class="drill-head">' +
+      '<button class="drill-back" type="button" data-back aria-label="Back to categories">‹</button>' +
+      '<p class="drill-trail"><span>All</span><span class="sep">›</span>' +
+        '<strong>' + esc(category.name) + '</strong></p>' +
+      '<span class="drill-total">' + esc(money(Math.abs(category.cents), true)) + '</span>' +
+    '</div>' +
+    '<ol class="expenses drill-lines">' +
+      (rows === '' ? '<li class="empty">No lines in this category</li>' : rows) +
+    '</ol>'
+}
+
 function renderBreakdown(month) {
+  const body = el('categoryBody')
+
+  // The donut and its legend share the card's two columns; the drilldown owns
+  // the whole surface, so the grid is switched off while it is open.
+  body.classList.toggle('drilling', drill !== null)
+
+  if (drill !== null) {
+    body.innerHTML = drilldown(month, drill)
+    body.querySelector('[data-back]').addEventListener('click', () => {
+      drill = null
+      render()
+    })
+    return
+  }
+
   const items = slices(month)
   const total = items.reduce((sum, item) => sum + item.cents, 0)
 
   if (items.length === 0 || total === 0) {
-    el('donut').innerHTML = '<p class="empty">No spending recorded</p>'
-    el('legend').innerHTML = ''
+    body.innerHTML = '<p class="empty">No spending recorded</p>'
     return
   }
 
@@ -184,13 +222,7 @@ function renderBreakdown(month) {
     return arc
   }).join('')
 
-  el('donut').innerHTML =
-    '<svg viewBox="0 0 200 200" role="img" aria-label="' + esc(describe(items, total)) + '">' +
-      '<g transform="rotate(-90 100 100)">' + arcs + '</g>' +
-    '</svg>' +
-    '<div class="donut-total"><span>spent</span><strong>' + esc(money(total, false)) + '</strong></div>'
-
-  el('legend').innerHTML = items.map((item, i) => {
+  const legend = items.map((item, i) => {
     const share = (item.cents / total) * 100
     return '<li data-index="' + i + '">' +
       '<span class="sw ' + TONES[i % TONES.length] + '"></span>' +
@@ -200,14 +232,15 @@ function renderBreakdown(month) {
     '</li>'
   }).join('')
 
-  const drilled = items.findIndex((item) => item.slug !== null && item.slug === drill)
-  donut.classList.toggle('dimmed', drill !== null)
-  donut.querySelectorAll('.arc').forEach((arc) => {
-    arc.classList.toggle('is-active', Number(arc.dataset.index) === drilled)
-  })
-  el('legend').querySelectorAll('li').forEach((row) => {
-    row.classList.toggle('is-active', Number(row.dataset.index) === drilled)
-  })
+  body.innerHTML =
+    '<div class="donut-wrap" data-donut>' +
+      '<svg viewBox="0 0 200 200" role="img" aria-label="' + esc(describe(items, total)) + '">' +
+        '<g transform="rotate(-90 100 100)">' + arcs + '</g>' +
+      '</svg>' +
+      '<div class="donut-total"><span>spent</span><strong>' +
+        esc(money(total, false)) + '</strong></div>' +
+    '</div>' +
+    '<ol class="legend" data-legend>' + legend + '</ol>'
 
   bindDrill(items)
 }
@@ -220,14 +253,15 @@ function bindDrill(items) {
   function select(index) {
     const item = items[index]
     if (!item || item.slug === null) return
-    drill = drill === item.slug ? null : item.slug
+    drill = item.slug
     render()
   }
 
-  el('donut').querySelectorAll('.arc').forEach((arc) => {
+  const body = el('categoryBody')
+  body.querySelectorAll('.arc').forEach((arc) => {
     arc.addEventListener('click', () => select(Number(arc.dataset.index)))
   })
-  el('legend').querySelectorAll('li').forEach((row) => {
+  body.querySelectorAll('.legend li').forEach((row) => {
     row.addEventListener('click', () => select(Number(row.dataset.index)))
   })
 }
@@ -373,11 +407,6 @@ function render() {
   renderBreakdown(month)
   renderBars()
 }
-
-el('clearDrill').addEventListener('click', () => {
-  drill = null
-  render()
-})
 
 el('prev').addEventListener('click', () => {
   if (index > 0) { index -= 1; render() }
