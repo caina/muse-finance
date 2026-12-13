@@ -121,10 +121,10 @@ not a re-scan.
 - Every JSON file is stamped with schema version, source generation
   and manifest hash. The Space refuses to render a mixed-generation
   set.
-- Aggregates use fixed dimension sets to avoid combinatorial
-  explosion: monthly series, month by category, year by vendor, budget
-  ratios. Anything outside the fixed sets is a Muse report, not a
-  precomputed file.
+- v1 has exactly two dimensions: month, and month by top-level
+  category. New dimensions arrive with the feature that needs them, in
+  the contract, not as spare files. Anything outside the contract is a
+  Muse report answer, not a precomputed file.
 - Detail is chunked by month rather than year if payload limits
   require it, with columnar encoding and dictionaries for category,
   vendor and account as the next lever. Cross-period search is then

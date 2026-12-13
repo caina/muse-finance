@@ -1,0 +1,39 @@
+// Package duckdb runs SQL against a DuckDB file through the duckdb CLI.
+//
+// The pipeline is a batch job, not a server: shelling out keeps the build free
+// of cgo and keeps the SQL in reviewable files. A Go driver would need a native
+// library installed on every machine that runs a build, and the VM is replaced.
+package duckdb
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os/exec"
+	"strings"
+)
+
+// Query runs one statement and decodes its JSON rows into dst.
+//
+// The CLI is invoked as `duckdb -json -c <query> <file>`; the file argument is
+// positional. A query that returns no rows decodes as an empty slice, and the
+// caller's validation decides whether empty is acceptable.
+func Query(dbPath, query string, dst any) error {
+	cmd := exec.Command("duckdb", "-json", "-c", query, dbPath)
+
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
+	out, err := cmd.Output()
+	if err != nil {
+		return fmt.Errorf("duckdb: %w: %s", err, strings.TrimSpace(stderr.String()))
+	}
+	if len(bytes.TrimSpace(out)) == 0 {
+		out = []byte("[]")
+	}
+	if err := json.Unmarshal(out, dst); err != nil {
+		return fmt.Errorf("duckdb: decode result: %w", err)
+	}
+
+	return nil
+}

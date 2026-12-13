@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "kind": "finance.read-model",
+  "generatedAt": "2026-04-01T06:00:00Z",
+  "source": {
+    "generation": 1,
+    "manifestSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pipelineCommit": "synthetic"
+  },
+  "currency": "EUR",
+  "months": [
+    {
+      "month": "2026-01",
+      "inCents": 320000,
+      "outCents": -210000,
+      "netCents": 110000,
+      "categories": [
+        {
+          "slug": "rent",
+          "name": "Rent",
+          "cents": -120000
+        },
+        {
+          "slug": "groceries",
+          "name": "Groceries",
+          "cents": -50000
+        },
+        {
+          "slug": "fun",
+          "name": "Fun",
+          "cents": -20000
+        },
+        {
+          "slug": "transport",
+          "name": "Transport",
+          "cents": -20000
+        }
+      ]
+    },
+    {
+      "month": "2026-02",
+      "inCents": 320000,
+      "outCents": -195000,
+      "netCents": 125000,
+      "categories": [
+        {
+          "slug": "rent",
+          "name": "Rent",
+          "cents": -120000
+        },
+        {
+          "slug": "groceries",
+          "name": "Groceries",
+          "cents": -45000
+        },
+        {
+          "slug": "fun",
+          "name": "Fun",
+          "cents": -15000
+        },
+        {
+          "slug": "transport",
+          "name": "Transport",
+          "cents": -15000
+        }
+      ]
+    },
+    {
+      "month": "2026-03",
+      "inCents": 335000,
+      "outCents": -230000,
+      "netCents": 105000,
+      "categories": [
+        {
+          "slug": "rent",
+          "name": "Rent",
+          "cents": -120000
+        },
+        {
+          "slug": "groceries",
+          "name": "Groceries",
+          "cents": -60000
+        },
+        {
+          "slug": "fun",
+          "name": "Fun",
+          "cents": -25000
+        },
+        {
+          "slug": "transport",
+          "name": "Transport",
+          "cents": -25000
+        }
+      ]
+    }
+  ]
+}

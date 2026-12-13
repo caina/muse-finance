@@ -1,0 +1,217 @@
+// Package readmodel defines the v1 JSON document the Space renders, and the
+// checks it must pass before a single byte is pushed. The contract lives in
+// docs/read-model.md; this is the executable half of it.
+package readmodel
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"regexp"
+	"sort"
+	"time"
+)
+
+const (
+	// SchemaVersion is the only version this code knows how to produce or
+	// accept. A bump is a new Space build, not a patch.
+	SchemaVersion = 1
+
+	// Kind makes a wrong file fail loudly instead of rendering nothing.
+	Kind = "finance.read-model"
+)
+
+var (
+	monthPattern  = regexp.MustCompile(`^\d{4}-(0[1-9]|1[0-2])$`)
+	sha256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+)
+
+// Model is the whole document.
+type Model struct {
+	SchemaVersion int     `json:"schemaVersion"`
+	Kind          string  `json:"kind"`
+	GeneratedAt   string  `json:"generatedAt"`
+	Source        Source  `json:"source"`
+	Currency      string  `json:"currency"`
+	Months        []Month `json:"months"`
+}
+
+// Source stamps every figure with the canonical generation it came from, so a
+// Space copy can be told apart from the ledger it was built from.
+type Source struct {
+	Generation     int64  `json:"generation"`
+	ManifestSha256 string `json:"manifestSha256"`
+	PipelineCommit string `json:"pipelineCommit"`
+}
+
+// Month is one row of the dashboard, small enough that the browser needs no
+// second request to draw any window.
+type Month struct {
+	Month      string     `json:"month"`
+	InCents    int64      `json:"inCents"`
+	OutCents   int64      `json:"outCents"`
+	NetCents   int64      `json:"netCents"`
+	Categories []Category `json:"categories"`
+}
+
+// Category is one top-level slice of the spending donut. cents is negative:
+// outflow is negative everywhere in this system.
+type Category struct {
+	Slug  string `json:"slug"`
+	Name  string `json:"name"`
+	Cents int64  `json:"cents"`
+}
+
+// MonthRow and CategoryRow are the shape the SQL returns, alias for alias.
+// Quoted aliases in sql/*.sql keep the camelCase the contract requires.
+type MonthRow struct {
+	Month    string `json:"month"`
+	InCents  int64  `json:"inCents"`
+	OutCents int64  `json:"outCents"`
+	NetCents int64  `json:"netCents"`
+}
+
+type CategoryRow struct {
+	Month string `json:"month"`
+	Slug  string `json:"slug"`
+	Name  string `json:"name"`
+	Cents int64  `json:"cents"`
+}
+
+// Decode reads one strict document: unknown fields are an error, because a
+// misspelled key in a push should fail here and not render an empty tile.
+func Decode(r io.Reader) (Model, error) {
+	var m Model
+	dec := json.NewDecoder(r)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&m); err != nil {
+		return Model{}, err
+	}
+	if dec.More() {
+		return Model{}, errors.New("trailing data after the read model")
+	}
+	if err := Validate(m); err != nil {
+		return Model{}, err
+	}
+	return m, nil
+}
+
+// Assemble turns the two query results into the document. Missing months are a
+// bug in the SQL, not something to paper over: if a month has spending but no
+// row, Validate will catch the sum mismatch.
+func Assemble(meta Source, months []MonthRow, cats []CategoryRow) Model {
+	byMonth := make(map[string][]Category, len(months))
+	for _, c := range cats {
+		byMonth[c.Month] = append(byMonth[c.Month], Category{
+			Slug:  c.Slug,
+			Name:  c.Name,
+			Cents: c.Cents,
+		})
+	}
+
+	model := Model{
+		SchemaVersion: SchemaVersion,
+		Kind:          Kind,
+		GeneratedAt:   time.Now().UTC().Format(time.RFC3339),
+		Source:        meta,
+		Currency:      "EUR",
+		Months:        make([]Month, 0, len(months)),
+	}
+
+	for _, row := range months {
+		categories := byMonth[row.Month]
+		sort.Slice(categories, func(i, j int) bool {
+			if categories[i].Cents != categories[j].Cents {
+				return categories[i].Cents < categories[j].Cents
+			}
+			return categories[i].Slug < categories[j].Slug
+		})
+		if categories == nil {
+			categories = []Category{}
+		}
+		model.Months = append(model.Months, Month{
+			Month:      row.Month,
+			InCents:    row.InCents,
+			OutCents:   row.OutCents,
+			NetCents:   row.NetCents,
+			Categories: categories,
+		})
+	}
+
+	sort.Slice(model.Months, func(i, j int) bool {
+		return model.Months[i].Month < model.Months[j].Month
+	})
+
+	return model
+}
+
+// Validate is the gate every build and every verify passes through. The messages
+// name the field, because a failure here means the SQL and the contract drifted.
+func Validate(m Model) error {
+	if m.SchemaVersion != SchemaVersion {
+		return fmt.Errorf("schemaVersion is %d, want %d", m.SchemaVersion, SchemaVersion)
+	}
+	if m.Kind != Kind {
+		return fmt.Errorf("kind is %q, want %q", m.Kind, Kind)
+	}
+	if m.Currency == "" {
+		return errors.New("currency is empty")
+	}
+	if _, err := time.Parse(time.RFC3339, m.GeneratedAt); err != nil {
+		return fmt.Errorf("generatedAt %q is not RFC 3339: %w", m.GeneratedAt, err)
+	}
+	if m.Source.Generation < 1 {
+		return fmt.Errorf("source.generation is %d, want >= 1", m.Source.Generation)
+	}
+	if !sha256Pattern.MatchString(m.Source.ManifestSha256) {
+		return fmt.Errorf("source.manifestSha256 %q is not 64 lowercase hex", m.Source.ManifestSha256)
+	}
+	if len(m.Months) == 0 {
+		return errors.New("months is empty: nothing to render")
+	}
+
+	prev := ""
+	for i, month := range m.Months {
+		if !monthPattern.MatchString(month.Month) {
+			return fmt.Errorf("months[%d].month %q is not YYYY-MM", i, month.Month)
+		}
+		if month.Month <= prev {
+			return fmt.Errorf("months[%d] %q is not after %q: months must ascend and not repeat", i, month.Month, prev)
+		}
+		prev = month.Month
+
+		if month.InCents < 0 {
+			return fmt.Errorf("%s: inCents is negative (%d)", month.Month, month.InCents)
+		}
+		if month.OutCents > 0 {
+			return fmt.Errorf("%s: outCents is positive (%d); outflow is negative", month.Month, month.OutCents)
+		}
+		if month.NetCents != month.InCents+month.OutCents {
+			return fmt.Errorf("%s: netCents %d is not inCents %d + outCents %d",
+				month.Month, month.NetCents, month.InCents, month.OutCents)
+		}
+
+		var sum int64
+		slugs := make(map[string]bool, len(month.Categories))
+		for j, category := range month.Categories {
+			if category.Slug == "" || category.Name == "" {
+				return fmt.Errorf("%s: categories[%d] has an empty slug or name", month.Month, j)
+			}
+			if slugs[category.Slug] {
+				return fmt.Errorf("%s: category %q appears twice", month.Month, category.Slug)
+			}
+			slugs[category.Slug] = true
+			if category.Cents > 0 {
+				return fmt.Errorf("%s: category %q is positive (%d); the breakdown is spending only",
+					month.Month, category.Slug, category.Cents)
+			}
+			sum += category.Cents
+		}
+		if sum != month.OutCents {
+			return fmt.Errorf("%s: categories sum to %d, outCents is %d", month.Month, sum, month.OutCents)
+		}
+	}
+
+	return nil
+}

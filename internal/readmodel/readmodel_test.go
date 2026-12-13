@@ -1,0 +1,140 @@
+package readmodel
+
+import (
+	"os"
+	"strings"
+	"testing"
+)
+
+func validModel() Model {
+	return Model{
+		SchemaVersion: SchemaVersion,
+		Kind:          Kind,
+		GeneratedAt:   "2026-04-01T06:00:00Z",
+		Source: Source{
+			Generation:     1,
+			ManifestSha256: strings.Repeat("0", 64),
+			PipelineCommit: "test",
+		},
+		Currency: "EUR",
+		Months: []Month{{
+			Month:      "2026-01",
+			InCents:    1000,
+			OutCents:   -400,
+			NetCents:   600,
+			Categories: []Category{{Slug: "food", Name: "Food", Cents: -400}},
+		}},
+	}
+}
+
+func TestValidateAcceptsAValidModel(t *testing.T) {
+	if err := Validate(validModel()); err != nil {
+		t.Fatalf("valid model rejected: %v", err)
+	}
+}
+
+func TestValidateRejects(t *testing.T) {
+	cases := []struct {
+		name   string
+		mutate func(*Model)
+	}{
+		{"schema version", func(m *Model) { m.SchemaVersion = 2 }},
+		{"kind", func(m *Model) { m.Kind = "something-else" }},
+		{"currency", func(m *Model) { m.Currency = "" }},
+		{"generatedAt", func(m *Model) { m.GeneratedAt = "yesterday" }},
+		{"generation", func(m *Model) { m.Source.Generation = 0 }},
+		{"manifest hash", func(m *Model) { m.Source.ManifestSha256 = "abc" }},
+		{"no months", func(m *Model) { m.Months = nil }},
+		{"month format", func(m *Model) { m.Months[0].Month = "2026-1" }},
+		{"month order", func(m *Model) {
+			m.Months = append(m.Months, Month{Month: "2025-12", Categories: []Category{}})
+		}},
+		{"net", func(m *Model) { m.Months[0].NetCents = 1 }},
+		{"negative income", func(m *Model) { m.Months[0].InCents = -1 }},
+		{"positive outflow", func(m *Model) { m.Months[0].OutCents = 400 }},
+		{"category sum", func(m *Model) { m.Months[0].Categories[0].Cents = -399 }},
+		{"positive category", func(m *Model) {
+			m.Months[0].Categories = append(m.Months[0].Categories, Category{Slug: "refund", Name: "Refund", Cents: 1})
+		}},
+		{"duplicate slug", func(m *Model) {
+			m.Months[0].Categories = append(m.Months[0].Categories, Category{Slug: "food", Name: "Food again", Cents: 0})
+		}},
+		{"empty name", func(m *Model) { m.Months[0].Categories[0].Name = "" }},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			model := validModel()
+			tc.mutate(&model)
+			if err := Validate(model); err == nil {
+				t.Fatal("invalid model accepted")
+			}
+		})
+	}
+}
+
+func TestAssembleSortsAndRollsUp(t *testing.T) {
+	meta := validModel().Source
+	months := []MonthRow{
+		// A month with only income is the one legitimate empty breakdown: its
+		// outCents is 0, so no category rows are expected.
+		{Month: "2026-02", InCents: 200, OutCents: 0, NetCents: 200},
+		{Month: "2026-01", InCents: 100, OutCents: -40, NetCents: 60},
+	}
+	categories := []CategoryRow{
+		{Month: "2026-01", Slug: "fun", Name: "Fun", Cents: -10},
+		{Month: "2026-01", Slug: "food", Name: "Food", Cents: -30},
+	}
+
+	model := Assemble(meta, months, categories)
+
+	if got := []string{model.Months[0].Month, model.Months[1].Month}; got[0] != "2026-01" || got[1] != "2026-02" {
+		t.Fatalf("months not sorted: %v", got)
+	}
+	if model.Months[0].Categories[0].Slug != "food" {
+		t.Fatalf("categories not sorted by spend: %+v", model.Months[0].Categories)
+	}
+	// A month with spending but no category rows must render as [] not null.
+	if model.Months[1].Categories == nil {
+		t.Fatal("empty categories must be an empty slice, not null")
+	}
+	if err := Validate(model); err != nil {
+		t.Fatalf("assembled model rejected: %v", err)
+	}
+}
+
+func TestDecodeRejectsFloats(t *testing.T) {
+	const doc = `{"schemaVersion":1,"kind":"finance.read-model","generatedAt":"2026-04-01T06:00:00Z",
+		"source":{"generation":1,"manifestSha256":"` + "0000000000000000000000000000000000000000000000000000000000000000" + `","pipelineCommit":"t"},
+		"currency":"EUR","months":[{"month":"2026-01","inCents":10.5,"outCents":0,"netCents":10,"categories":[]}]}`
+
+	if _, err := Decode(strings.NewReader(doc)); err == nil {
+		t.Fatal("a float amount was accepted; money must be integer cents")
+	}
+}
+
+func TestDecodeRejectsUnknownFields(t *testing.T) {
+	const doc = `{"schemaVersion":1,"kind":"finance.read-model","generatedAt":"2026-04-01T06:00:00Z",
+		"source":{"generation":1,"manifestSha256":"` + "0000000000000000000000000000000000000000000000000000000000000000" + `","pipelineCommit":"t"},
+		"currency":"EUR","balanceCents":1,"months":[]}`
+
+	if _, err := Decode(strings.NewReader(doc)); err == nil {
+		t.Fatal("an unknown field was accepted; the contract is strict")
+	}
+}
+
+func TestFixtureIsValid(t *testing.T) {
+	f, err := os.Open("../../fixtures/synthetic/read-model.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+
+	model, err := Decode(f)
+	if err != nil {
+		t.Fatalf("synthetic fixture is invalid: %v", err)
+	}
+	if len(model.Months) != 3 {
+		t.Fatalf("fixture has %d months, want 3", len(model.Months))
+	}
+}

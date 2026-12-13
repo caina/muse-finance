@@ -1,32 +1,73 @@
 # muse-finance
 
+> [!danger] Hard rule — this repository is public and must stay free of
+> financial data.
+> No bank exports, ledger or DuckDB files, receipts, canonical CSVs,
+> generated read-model JSON, account identifiers, balances or secrets —
+> not in the working tree, not in history, not in a test. Data lives in a
+> private Google Drive folder and is pushed into a private Muse Space.
+> This repository holds code, schemas, documentation and **synthetic**
+> fixtures only. `scripts/privacy-scan.sh` runs on every push and in CI.
+> Read [`AGENTS.md`](AGENTS.md) before changing anything.
+
 A personal finance system built around pipelines, canonical CSV data in
 Google Drive, a JSON read model rendered in a private Muse Space, and
 Muse as the analysis and reporting layer.
 
-This repository holds **code and plans only**. It is public. No finance
-data, bank exports, receipt files, database files, generated JSON or
-secrets ever belong here. See `.gitignore`.
-
 ## Status
 
-Planning. The plan in `PLAN.md` is written for review by the owner and
-his implementation AI before any code is written.
+Infrastructure phase. The plan in `PLAN.md` is decided and the first
+skeleton exists: privacy guard, read-model contract, Go pipeline CLI and
+a one-page Space renderer. The real ledger is not connected yet.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `PLAN.md` | the plan: decisions, architecture, phases, acceptance criteria |
+| `docs/` | the detailed documents (see below) |
+| `cmd/finance/` | the pipeline CLI: build the read model from DuckDB, verify it |
+| `sql/` | the SQL that produces the read model |
+| `prototype/` | local renderer that proves the read model and the UI; the real Space is built by Muse |
+| `fixtures/synthetic/` | invented data used by tests and the Space demo |
+| `scripts/` | privacy scan, hook installer |
 
 ## Documents
 
-- `PLAN.md` — the plan: decisions, architecture, phases, acceptance criteria.
-- `docs/current-app-brief.md` — the existing local app as it is today,
-  the source of the data model, invariants and parsers.
+- `docs/muse-feasibility.md` — **can a Space build a report on access?**
+  The answer, the evidence and the alternatives.
+- `docs/stack-decision.md` — Node vs Go for the pipeline, and why the
+  Space has no framework.
+- `docs/read-model.md` — the v1 JSON contract for money health and the
+  spending breakdown.
+- `docs/current-app-brief.md` — the existing local app as it is today.
 - `docs/architecture.md` — the pipeline architecture in detail.
-- `docs/data-contracts.md` — canonical CSV rules, JSON read model and
-  manifest contracts.
-- `docs/space.md` — what a Muse Space can and cannot do, verified
-  versus unverified, and the rendering scope.
+- `docs/data-contracts.md` — canonical CSV rules, generations and the
+  manifest.
+- `docs/space-build-request.md` — the functional spec handed to Muse to
+  build the Space.
+- `docs/space.md` — what a Muse Space can and cannot do, verified versus
+  unverified.
 - `docs/migration-validation.md` — migration from DuckDB and the checks
   that must pass before cutover.
 - `docs/review-questions.md` — open questions for the reviewer.
-- `docs/platform-restrictions.md` — Muse's machine power and every
-  platform restriction the implementation must design around.
-- `docs/capabilities.md` — everything Muse can do, mapped to how
-  this project uses it.
+- `docs/platform-restrictions.md` — Muse's machine and platform limits.
+- `docs/capabilities.md` — what Muse can do, mapped to this project.
+
+## Quick start
+
+```sh
+./scripts/install-hooks.sh      # privacy + identity guards on push
+go test ./...
+
+# The prototype over the synthetic read model (never the ledger).
+python3 -m http.server 8080
+# open http://localhost:8080/prototype/
+
+# The real pipeline, against a private DuckDB file outside the repo.
+go run ./cmd/finance build -db ~/money.duckdb -manifest-sha <64 hex> -out dist/read-model.json
+go run ./cmd/finance verify -file dist/read-model.json
+```
+
+The read model is written to `dist/` (git-ignored) or outside the
+checkout; `finance build` refuses any other path inside the repository.

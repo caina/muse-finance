@@ -1,0 +1,105 @@
+# Read model contract, v1
+
+The one JSON document the Space renders. It is derived, disposable and
+rebuildable from canonical CSVs at any time. It is **never** committed to
+this repository; the only copy in the repo is
+`fixtures/synthetic/read-model.json`, which is invented.
+
+v1 answers two questions and nothing else: **did the month end positive or
+negative**, and **where did the money go**. Features are added later by
+extending this document, not by rebuilding the app.
+
+## Document
+
+```json
+{
+  "schemaVersion": 1,
+  "kind": "finance.read-model",
+  "generatedAt": "2026-12-13T09:00:00Z",
+  "source": {
+    "generation": 7,
+    "manifestSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pipelineCommit": "abc1234"
+  },
+  "currency": "EUR",
+  "months": [
+    {
+      "month": "2026-11",
+      "inCents": 335000,
+      "outCents": -230000,
+      "netCents": 105000,
+      "categories": [
+        { "slug": "rent", "name": "Rent", "cents": -120000 }
+      ]
+    }
+  ]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `schemaVersion` | integer, exactly `1`. The Space refuses anything else. |
+| `kind` | the string `finance.read-model`, so a wrong file fails loudly. |
+| `generatedAt` | RFC 3339 UTC. When the pipeline produced this document. |
+| `source.generation` | canonical generation number, integer ≥ 1. |
+| `source.manifestSha256` | 64 lowercase hex, the generation manifest hash. |
+| `source.pipelineCommit` | short git sha of the code that produced it. |
+| `currency` | ISO 4217. `EUR` for now; one currency per document. |
+| `months` | ascending, unique, at least one. |
+| `months[].month` | `YYYY-MM`. |
+| `months[].inCents` | integer cents, ≥ 0. Income in the month. |
+| `months[].outCents` | integer cents, ≤ 0. Spending in the month. |
+| `months[].netCents` | exactly `inCents + outCents`. Positive is a good month. |
+| `months[].categories` | may be empty when the month had no spending. |
+| `categories[].slug` | stable id, matches the category taxonomy. |
+| `categories[].name` | display name, already the top-level name. |
+| `categories[].cents` | integer cents, ≤ 0, spending only. |
+
+## Definitions
+
+These are the definitions the SQL implements; if the SQL changes, this
+section changes first.
+
+- **Spending** is an `expense` row with `amount_cents < 0` whose category is
+  not a transfer. An uncategorised expense counts as spending, under the
+  slug `uncategorized`.
+- **Income** is an `expense` row with `amount_cents > 0`, not a transfer.
+- **Transfers** are excluded from both, so moving money between the owner's
+  accounts never shows as income or spending.
+- **Net** is `inCents + outCents`. The view shows it as the month's verdict:
+  positive is a surplus, negative is a deficit. It is stored, not derived in
+  the browser, so the number on screen is the number the pipeline checked.
+- **Categories** are rolled up to the top-level parent. The document has one
+  row per (month, top-level category), never one per child.
+
+Deferred until a feature needs them: account balance, savings rate,
+transactions, budgets, contexts, tags.
+
+## Size and chunking
+
+- The document is one object, but it is pushed in chunks of months.
+- A chunk is `{ generation, manifestSha256, chunkIndex, chunkCount, months }`
+  and the action upserts by `month`. One month per chunk is always valid.
+- Ten years × twelve months × fifteen categories is roughly 1,800 rows,
+  single-digit hundreds of kilobytes. The limit is undocumented, so the
+  pipeline always writes a chunk manifest and never assumes one call.
+
+## Validation
+
+`finance verify` enforces, and fails with a non-zero exit:
+
+- `schemaVersion` is 1 and `kind` is exact;
+- the document parses with **integer** money (a float fails to unmarshal);
+- months are ascending, unique, and parse as `YYYY-MM`;
+- `netCents == inCents + outCents` for every month;
+- every category has a non-empty slug and name and `cents ≤ 0`;
+- for every month, `sum(categories.cents) == outCents`;
+- `source.manifestSha256` is 64 lowercase hex;
+- no field outside this contract (the decoder rejects unknown fields).
+
+## Privacy
+
+The document is aggregated, but it is still financial data. It lives only in
+the private Drive generation, the Space database, and the local `dist/` that
+is git-ignored. It is never written under the repository tree, never logged
+with amounts, never attached to a message, never published.

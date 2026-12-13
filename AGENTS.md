@@ -1,0 +1,91 @@
+# AGENTS.md — rules for every agent working in this repository
+
+Read this before you read anything else. These are not style preferences.
+A violation is not a bug to fix later; it is a leak that cannot be undone.
+
+## Hard rule 1 — no financial data, ever, in this repository
+
+This repository is **public** (`github.com/caina/muse-finance`). It holds
+code, schemas, documentation and **synthetic** fixtures only.
+
+Never commit, paste, generate, embed, log or PR any of:
+
+- bank exports: Volksbank, N26, CSV, JSON, PDF, screenshots
+- the ledger: `*.duckdb`, `*.duckdb.wal`, `*.sqlite`, `*.db`
+- canonical CSVs, generations, manifests, read-model JSON
+- receipt PDFs or photos, Amazon order exports
+- IBANs, card numbers, account numbers, balances, transaction rows,
+  vendor totals from the real ledger, even one real row in a test
+- secrets: API keys, tokens, cookies, `.env` files
+
+The real ledger lives only in two private places: a private Google Drive
+folder (canonical generations) and the owner's machine. It reaches a Muse
+Space by a deliberate push, never through Git.
+
+If you need data, build it. `fixtures/synthetic/` is the only home for
+test data and it must be invented, not derived from a real statement.
+Scrubbing real rows is not enough — the shape leaks.
+
+**Before every commit and push run `scripts/privacy-scan.sh`.** It is also
+installed as a pre-push hook and runs in CI. If it fails, stop; do not
+bypass it with `--no-verify`.
+
+## Hard rule 2 — commit and push as `caina27@gmail.com`, never the day-job account
+
+The owner's personal GitHub identity is:
+
+- name: `Douglas Caina`
+- email: `caina27@gmail.com`
+- GitHub account: `caina`
+
+Never author, commit, push or open a PR as
+`douglas.caina.da.silva@cariad.technology` or any `@cariad.technology`
+address. The local repo must be configured per-item:
+
+```sh
+git config user.name  "Douglas Caina"
+git config user.email "caina27@gmail.com"
+```
+
+The push must be authenticated as `caina` too. The machine's default
+`gh` login and SSH key are the day-job accounts; check before pushing:
+
+```sh
+gh auth status            # must not be the day-job account
+ssh -T git@github.com     # must greet the personal account
+```
+
+If no personal credential exists, stop and ask the owner for one
+(`gh auth login --user caina`, or a fine-grained PAT for the repo). Do not
+"just push anyway" because it happens to work — a push through the wrong
+account is exactly what this rule forbids.
+
+Push with `scripts/push.sh`, never a bare `git push`: it runs the privacy
+scan and refuses when the GitHub credential is not `caina`.
+
+## Hard rule 3 — never import the old app's history
+
+`money_app/` and the old repository history contain a committed ledger.
+Never mirror, subtree-merge, `git subtree`, copy `.git`, or re-push any of
+it. Parser and rule code is ported **file by file**, reviewed, rewritten
+for the new schema. History is not a source.
+
+## What this repository is
+
+The plan and the code for a personal finance pipeline plus a Muse Space:
+
+- **pipeline** (Go + SQL over DuckDB) turns source files into canonical data
+  and a small JSON read model;
+- **prototype** (plain HTML/JS, no build step) proves the read model and the
+  UI locally; the real Space is built by Muse from `docs/space-build-request.md`;
+- **Muse** answers questions and writes reports over the same data.
+
+The authoritative documents are in `docs/`; `PLAN.md` is the entry point.
+When a decision changes, update the document, not only the code.
+
+## Before you say you finished
+
+1. `scripts/privacy-scan.sh` passes.
+2. `go test ./...` passes and `prototype/` renders the synthetic fixture.
+3. No new dependency was added without a reason a reader can see.
+4. The plan and docs match what the code now does.

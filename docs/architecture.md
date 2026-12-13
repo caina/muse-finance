@@ -33,14 +33,15 @@ This replaces the full-rewrite and host-the-server shapes as the main route.
 
 ### 3. JSON read model, derived, disposable
 
-- Generate small precomputed aggregates for the dashboard: KPIs, monthly income and spending, category totals and drilldown, vendor totals, budget ratios.
-- Generate transaction and expense detail chunked by year, loaded on demand, so the Space never loads the whole history at once.
+- Generate one small document: per month, money in, money out, net, and the top-level category totals. v1 has no transaction detail.
+- Keep it monthly, so a chunk is one month and a replayed push is a no-op. See `read-model.md`.
 - Regenerate from canonical CSVs at any time. If the JSON is lost or the Space is deleted, nothing of value is lost.
 
 ### 4. Space, rendering only
 
-- Render dashboard, category and vendor spending, budget view and a searchable, filterable transaction table from the JSON read model.
-- Use a fullstack Space so Muse can push refreshed JSON through actions after an import, instead of rebuilding a static page each time. The Space holds a copy of the read model, never the only copy of anything.
+- v1 renders two things: whether the month is positive or negative, and the donut of where the money went. Mobile first.
+- The Space is built by Muse from `space-build-request.md`; we do not ship its files. Data reaches it only through a declared action.
+- Use a fullstack Space so Muse can push refreshed JSON through that action after an import, instead of rebuilding. The Space holds a copy of the read model, never the only copy of anything.
 - Keep it private, with no public link, and never publish it.
 
 ### 5. Muse, analysis and reports

@@ -1,0 +1,202 @@
+// Command finance builds and verifies the JSON read model the Space renders.
+//
+// Two verbs, deliberately:
+//
+//	finance build  -db ledger.duckdb -manifest-sha <64hex> -out dist/read-model.json
+//	finance verify -file dist/read-model.json
+//
+// build never prints amounts, only counts and a hash, because the terminal is
+// the easiest place for financial data to leak into a transcript.
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"github.com/caina/muse-finance/internal/duckdb"
+	"github.com/caina/muse-finance/internal/readmodel"
+)
+
+func main() {
+	if len(os.Args) < 2 {
+		usage()
+		os.Exit(2)
+	}
+
+	var err error
+	switch os.Args[1] {
+	case "build":
+		err = build(os.Args[2:])
+	case "verify":
+		err = verify(os.Args[2:])
+	case "help", "-h", "--help":
+		usage()
+		return
+	default:
+		usage()
+		os.Exit(2)
+	}
+
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "finance:", err)
+		os.Exit(1)
+	}
+}
+
+func usage() {
+	fmt.Fprint(os.Stderr, `finance — build and verify the Space read model
+
+  finance build  -db <duckdb file> -manifest-sha <64 hex> [-generation 1]
+                 [-sql sql] [-out dist/read-model.json] [-commit <sha>]
+  finance verify -file <read model.json>
+`)
+}
+
+func build(args []string) error {
+	fs := flag.NewFlagSet("build", flag.ContinueOnError)
+	db := fs.String("db", "", "DuckDB file to read (keep it outside the repository)")
+	sqlDir := fs.String("sql", "sql", "directory holding months.sql and categories.sql")
+	out := fs.String("out", "dist/read-model.json", "where to write the read model")
+	generation := fs.Int64("generation", 1, "canonical generation number")
+	manifest := fs.String("manifest-sha", "", "generation manifest sha256, 64 lowercase hex")
+	commit := fs.String("commit", "", "pipeline git sha; defaults to git rev-parse --short HEAD")
+
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *db == "" {
+		return errors.New("-db is required")
+	}
+	if *manifest == "" {
+		return errors.New("-manifest-sha is required")
+	}
+	if *commit == "" {
+		*commit = gitShort()
+	}
+	if err := guardOutputPath(*out); err != nil {
+		return err
+	}
+
+	monthsSQL, err := os.ReadFile(filepath.Join(*sqlDir, "months.sql"))
+	if err != nil {
+		return err
+	}
+	categoriesSQL, err := os.ReadFile(filepath.Join(*sqlDir, "categories.sql"))
+	if err != nil {
+		return err
+	}
+
+	var months []readmodel.MonthRow
+	if err := duckdb.Query(*db, string(monthsSQL), &months); err != nil {
+		return fmt.Errorf("months: %w", err)
+	}
+	var categories []readmodel.CategoryRow
+	if err := duckdb.Query(*db, string(categoriesSQL), &categories); err != nil {
+		return fmt.Errorf("categories: %w", err)
+	}
+
+	model := readmodel.Assemble(readmodel.Source{
+		Generation:     *generation,
+		ManifestSha256: *manifest,
+		PipelineCommit: *commit,
+	}, months, categories)
+	if err := readmodel.Validate(model); err != nil {
+		return err
+	}
+
+	encoded, err := json.MarshalIndent(model, "", "  ")
+	if err != nil {
+		return err
+	}
+	encoded = append(encoded, '\n')
+
+	if err := os.MkdirAll(filepath.Dir(*out), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(*out, encoded, 0o600); err != nil {
+		return err
+	}
+
+	sum := sha256.Sum256(encoded)
+	digest := hex.EncodeToString(sum[:])
+	if err := os.WriteFile(*out+".sha256", []byte(digest+"\n"), 0o600); err != nil {
+		return err
+	}
+
+	fmt.Printf("wrote %s\n  months: %d, category rows: %d\n  sha256: %s\n",
+		*out, len(model.Months), len(categories), digest)
+
+	return nil
+}
+
+func verify(args []string) error {
+	fs := flag.NewFlagSet("verify", flag.ContinueOnError)
+	file := fs.String("file", "", "read model to verify")
+
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *file == "" {
+		return errors.New("-file is required")
+	}
+
+	f, err := os.Open(*file)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	model, err := readmodel.Decode(f)
+	if err != nil {
+		return fmt.Errorf("%s: %w", *file, err)
+	}
+
+	fmt.Printf("%s: ok — %d months, generation %d, built %s\n",
+		*file, len(model.Months), model.Source.Generation, model.GeneratedAt)
+
+	return nil
+}
+
+// guardOutputPath keeps the read model out of the work tree. This is the code
+// half of the repository's hard rule: aggregated figures are still financial
+// data, and the only safe place for them inside a checkout is a git-ignored
+// directory.
+func guardOutputPath(path string) error {
+	root, err := exec.Command("git", "rev-parse", "--show-toplevel").Output()
+	if err != nil {
+		return nil // not a checkout; the caller chose the path
+	}
+
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	rel, err := filepath.Rel(strings.TrimSpace(string(root)), abs)
+	if err != nil || strings.HasPrefix(rel, "..") {
+		return nil // outside the checkout
+	}
+
+	rel = filepath.ToSlash(rel)
+	if rel == "dist" || strings.HasPrefix(rel, "dist/") {
+		return nil
+	}
+
+	return fmt.Errorf("refusing to write %s inside the repository: "+
+		"financial data never enters git; use dist/ or a path outside the checkout", rel)
+}
+
+func gitShort() string {
+	out, err := exec.Command("git", "rev-parse", "--short", "HEAD").Output()
+	if err != nil {
+		return "unknown"
+	}
+	return strings.TrimSpace(string(out))
+}

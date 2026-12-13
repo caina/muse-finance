@@ -1,15 +1,23 @@
 # Muse Space: verified capabilities and rendering scope
 
 Research basis: Muse product documentation for artifacts and Spaces, and
-the artifact tool schemas, checked 2026-12-12. Anything not stated there
-is listed as unverified, however plausible it sounds.
+the artifact tool schemas, checked 2026-12-12; the on-access rebuild
+question was settled with the owner's Muse on 2026-12-13 and is written
+up in `muse-feasibility.md`. Anything not stated there is listed as
+unverified, however plausible it sounds.
+
+> [!important] That document governs
+> A Space cannot recompile itself when a page is opened. Reports are
+> **data** pushed through a declared action, rendered by builder-owned
+> code. The Space is not a file bundle we ship.
 
 ## Verified
 
 - Two kinds of Space exist. Static Spaces run client-side JavaScript with
   content fixed at build, save nothing, and are the only kind that can be
-  published at a public link. Fullstack Spaces are hosted web apps with a
-  storage and server layer for saved state and refreshed data.
+  published at a public link. Fullstack Spaces are hosted web apps with
+  their own records database, build-time declared actions and scheduled
+  refresh triggers — but **no server code the owner authors**.
   muse-finance needs the fullstack kind.
 - A fullstack Space keeps its records in its own database inside the
   owner's Muse environment, persisting across restarts and updates.
@@ -64,9 +72,9 @@ Over a JSON read model pushed by the agent, a read-mostly dashboard:
 - Dashboard KPIs and period selector over precomputed monthly aggregates.
 - Income and spending charts, category totals with drilldown, vendor
   totals and budget ratios from small aggregate datasets.
-- Searchable, filterable, paginated transaction table, with detail
-  pushed and queried in chunks by year or month, never as one
-  whole-history payload.
+- v1 is only the month's verdict and the spending donut. A transaction
+  table is a later feature and will need its own chunking; it is not in
+  the document today.
 - A reports view listing analyses Muse produced.
 - A data-freshness indicator showing which canonical snapshot the Space
   copy came from, with checksums.
@@ -77,16 +85,27 @@ pocket-money editing and diagnostics.
 
 ## Design consequences
 
+Confirmed 2026-12-13:
+
 - Specify a chunked, idempotent data-push action at build time, for
-  example replace-one-period carrying a snapshot identifier, and prove
+  example replace-one-month carrying a generation identifier, and prove
   payload sizes with synthetic data before migrating real history.
-- There is no documented static file hosting inside a fullstack Space,
-  so chunked detail means an action returning one chunk, or stored
-  records queried by period. Test which the builder supports.
-- Keep aggregates complete in the Space, but consider holding only
-  recent transaction detail there, with older years pushed on request
-  or answered by Muse from canonical CSVs, until storage limits are
-  known.
+- The Space cannot host our files. Data reaches it only through a
+  declared action, as JSON or as a base64 file reference. There is no
+  `read-model.json` sitting beside the app.
+- The builder owns the frontend stack. Specify charts and interactions
+  functionally; the request is `space-build-request.md`.
+- Rebuilds are for code, layout and action changes only, are
+  agent-initiated and asynchronous, and stored data survives them.
+  Changing a Space's kind or deleting it destroys the data.
+- Client-side computation over pushed rows is real, so monthly rows can
+  carry their category totals and the browser derives any window.
+
+Still to prove:
+
+- Payload limit, storage quota and record count.
+- Whether a scheduled trigger can invoke an internal action or only
+  rebuild.
 - Every push carries the canonical snapshot identifier and checksums,
   the Space displays them, and Muse verifies them after each import,
   so drift between canonical CSVs and the Space copy is visible.
