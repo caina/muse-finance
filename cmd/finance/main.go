@@ -21,6 +21,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/caina/muse-finance/internal/bank"
 	"github.com/caina/muse-finance/internal/duckdb"
 	"github.com/caina/muse-finance/internal/export"
 	"github.com/caina/muse-finance/internal/push"
@@ -46,6 +47,8 @@ func main() {
 		err = runChunks(os.Args[2:])
 	case "receipt":
 		err = runReceipt(os.Args[2:])
+	case "bank":
+		err = runBank(os.Args[2:])
 	case "help", "-h", "--help":
 		usage()
 		return
@@ -69,6 +72,7 @@ func usage() {
   finance export -db <duckdb file> [-generation 1] [-sql sql] [-out dist/export]
   finance chunks [-file dist/read-model.json] [-out dist/push] [-months-per-chunk 6]
   finance receipt -file receipt.json -db <duckdb file> [-apply]
+  finance bank -file statement.csv -db <duckdb file> [-apply]
 `)
 }
 
@@ -274,6 +278,50 @@ func runChunks(args []string) error {
 
 	fmt.Printf("wrote %d chunks of at most %d months into %s\n  months: %d, plan: %s\n",
 		len(plan.Chunks), *perChunk, *out, plan.Months, filepath.Join(*out, "plan.json"))
+
+	return nil
+}
+
+// runBank parses one statement and, with -apply, writes its rows. A dry run is
+// the default: importing is the one operation that grows the ledger.
+func runBank(args []string) error {
+	fs := flag.NewFlagSet("bank", flag.ContinueOnError)
+	file := fs.String("file", "", "statement file from the bank")
+	db := fs.String("db", "", "DuckDB ledger to import into")
+	apply := fs.Bool("apply", false, "write the rows (default is a dry run)")
+
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *file == "" || *db == "" {
+		return errors.New("-file and -db are required")
+	}
+
+	content, err := os.ReadFile(*file)
+	if err != nil {
+		return err
+	}
+
+	report, err := bank.Import(*db, content, filepath.Base(*file), *apply)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("%s · %s · %d rows · %s → %s\n",
+		report.Source, report.AccountName, report.Rows, report.PeriodStart, report.PeriodEnd)
+
+	switch {
+	case report.AlreadyImported:
+		fmt.Printf("  already imported (hash %s)\n", report.FileHash[:12])
+	case !*apply:
+		extra := ""
+		if report.NewAccount {
+			extra = ", would create the account"
+		}
+		fmt.Printf("  dry run: nothing written%s; pass -apply to import\n", extra)
+	default:
+		fmt.Printf("  imported %d, duplicates %d\n", report.Imported, report.Duplicates)
+	}
 
 	return nil
 }

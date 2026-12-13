@@ -16,7 +16,7 @@ below. The differences are deliberate.
   "kind": "finance.receipt",
   "txnId": "6f1c2a4e-...",
   "origin": "penny",
-  "store": "PENNY MARKT",
+  "store": "EXAMPLE MARKET",
   "date": "2026-03-04",
   "receiptNumber": "4711",
   "currency": "EUR",

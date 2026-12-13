@@ -26,6 +26,10 @@ If you need data, build it. `fixtures/synthetic/` is the only home for
 test data and it must be invented, not derived from a real statement.
 Scrubbing real rows is not enough — the shape leaks.
 
+**A statement file never enters this repository, cloned or "synthetic".**
+Parser tests build their CSV input in memory from invented values, and a
+value that looks like the owner's bank is a bug even in a test.
+
 **Before every commit and push run `scripts/privacy-scan.sh`.** It is also
 installed as a pre-push hook and runs in CI. If it fails, stop; do not
 bypass it with `--no-verify`.
@@ -90,8 +94,17 @@ When a decision changes, update the document, not only the code.
 
 Two entry points, both run by Muse on its machine against the private ledger.
 
-- **Bank files** (Volksbank and N26 CSV) — ported from `money_app`, not built
-  yet. Never invent a parser shape; read `money_app` first.
+- **Bank files** (Volksbank and N26 CSV) — parsed by `internal/bank`, a port
+  of `money_app`'s parsers: columns by name, German decimals as digits,
+  SEPA references dropped from the dedup key, masked IBANs.
+
+  ```sh
+  go run ./cmd/finance bank -file statement.csv -db ~/money.duckdb          # dry run
+  go run ./cmd/finance bank -file statement.csv -db ~/money.duckdb -apply   # import
+  ```
+
+  A file already imported is recognised by its hash. An overlapping export
+  adds only the rows it brings that are new.
 - **Receipts** — the AI extracts one receipt into the document defined in
   `docs/receipt-import.md`, then:
 
