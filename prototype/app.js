@@ -203,6 +203,40 @@ function bindHighlight() {
   })
 }
 
+// The old MonthlySummary: income, expenses, net, and the savings rate bar.
+// The rate is one division, derived here rather than stored.
+function renderSummary(month) {
+  const net = month.netCents
+  const savingsBps = month.inCents > 0 ? Math.round((net / month.inCents) * 10000) : null
+  const tone = net >= 0 ? 'in' : 'out'
+  const sign = net > 0 ? '+' : net < 0 ? '−' : ''
+
+  let html =
+    '<div class="summary-row"><span class="label">Income</span>' +
+      '<span class="value in">' + esc(money(month.inCents, false)) + '</span></div>' +
+    '<div class="summary-row"><span class="label">Expenses</span>' +
+      '<span class="value out">' + esc(money(Math.abs(month.outCents), false)) + '</span></div>' +
+    '<hr class="summary-rule">' +
+    '<div class="summary-row summary-net"><span class="label">Net result</span>' +
+      '<span class="value ' + tone + '">' + sign + esc(money(Math.abs(net), false)) + '</span></div>'
+
+  if (savingsBps !== null) {
+    const percent = Math.max(0, Math.min(100, savingsBps / 100))
+    html +=
+      '<div class="savings">' +
+        '<div class="savings-head"><span>Savings rate</span>' +
+          '<strong>' + (savingsBps / 100).toFixed(1) + '%</strong></div>' +
+        '<progress class="savings-bar' + (savingsBps < 0 ? ' bad' : '') +
+          '" max="100" value="' + percent.toFixed(1) + '"></progress>' +
+        '<p class="savings-note">' +
+          (savingsBps >= 0 ? 'Share of income kept' : 'Spending exceeded income') +
+        '</p>' +
+      '</div>'
+  }
+
+  el('summary').innerHTML = html
+}
+
 // Income against spending, six months ending at the selected one. The series
 // colours are the old dashboard's violet and rose, not the green/red text pair.
 function barLabel(months) {
@@ -300,6 +334,7 @@ function render() {
 
   renderKpis(month)
   renderExpenses(month)
+  renderSummary(month)
   renderBreakdown(month)
   renderBars()
 }

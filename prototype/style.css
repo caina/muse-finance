@@ -231,7 +231,78 @@ h1 {
    are desktop-only; they are not rendered there at all. */
 @media (max-width: 899px) {
   .list,
+  .summary,
   .bars { display: none; }
+}
+
+/* Monthly summary */
+.summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: 0.875rem;
+}
+
+.summary-row .label { color: var(--ink-muted); }
+.summary-row .value { font-weight: 500; }
+.summary-row .value.in { color: var(--in); }
+.summary-row .value.out { color: var(--out); }
+
+.summary-rule {
+  height: 1px;
+  margin: 8px 0;
+  border: 0;
+  background: var(--line-strong);
+}
+
+.summary-net .value { font-size: 1.125rem; font-weight: 600; }
+.summary-net .value.in { color: var(--in); }
+.summary-net .value.out { color: var(--out); }
+
+.savings { margin-top: 16px; }
+
+.savings-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.savings-head strong { color: var(--ink); font-weight: 500; font-size: 0.75rem; }
+
+.savings-track {
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.savings-bar {
+  width: 100%;
+  height: 8px;
+  margin-top: 8px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.savings-bar::-webkit-progress-bar { background: var(--surface-raised); border-radius: 999px; }
+.savings-bar::-webkit-progress-value { background: var(--in); border-radius: 999px; }
+.savings-bar.bad::-webkit-progress-value { background: var(--out); }
+.savings-bar::-moz-progress-bar { background: var(--in); border-radius: 999px; }
+.savings-bar.bad::-moz-progress-bar { background: var(--out); }
+
+.savings-note {
+  margin: 6px 0 0;
+  color: var(--ink-faint);
+  font-size: 0.6875rem;
 }
 
 /* Expense list */
@@ -438,7 +509,9 @@ h1 {
     align-items: start;
   }
 
-  .list { display: flex; }
+  .list { display: flex; grid-column: 1; grid-row: 1; }
+  .summary { display: flex; grid-column: 1; grid-row: 2; }
+  .stack { grid-column: 2; grid-row: 1 / span 2; }
 
   .list .card-body { padding-top: 6px; padding-bottom: 10px; }
 

@@ -142,8 +142,9 @@ not invent a theme; use these values, which are the ones in
 ## The page
 
 One screen, the old app's shape on desktop: **totals across the top, the
-expense list on the left, the donut and an income-vs-spending bar chart on
-the right.** The phone is deliberately smaller: totals and donut only. One
+expense list and a monthly summary on the left, the donut and an
+income-vs-spending bar chart on the right.** Three cards, and no others:
+**Income vs spending**, **Spending by category**, **Monthly summary**. The phone is deliberately smaller: totals and donut only. One
 breakpoint at 900 px decides which.
 
 ### Top, both layouts
@@ -158,10 +159,16 @@ breakpoint at 900 px decides which.
 
 Two columns under the totals row:
 
-- **Left, fixed 20 to 24 rem: the expense list.** One line per split:
-  short date (`04 Mar`), merchant with the top-level category underneath,
-  amount on the right. The card title shows the count. The list scrolls
-  inside its card when the month is long; the page itself does not grow.
+- **Left, fixed 20 to 24 rem: the expense list, then the Monthly summary.**
+  - The list: one line per split, short date (`04 Mar`), merchant with the
+    top-level category underneath, amount on the right. The card header
+    shows the count. The list scrolls inside its card when the month is
+    long; the page itself does not grow.
+  - **Monthly summary**, the old card: Income in green, Expenses in red, a
+    hairline, then Net result signed and coloured by its sign. Below it the
+    savings rate (`net / income`, one decimal, "—" when income is zero) with
+    a progress bar and the caption "Share of income kept" or "Spending
+    exceeded income".
 - **Right: the donut card, and under it the income-vs-spending bar chart.**
   - The donut: top 6 slices plus "Other", the month's spending in the
     centre, and a ranked legend (swatch, name, amount, share). Tapping a
@@ -172,9 +179,10 @@ Two columns under the totals row:
 
 ### Phone
 
-Totals and the donut, nothing else. **The expense list and the bar chart
-are not rendered on a narrow viewport at all** — they are desktop-only, not
-hidden behind a scroll. Thumb-sized controls, no hover, no sideways scroll.
+Totals and the donut, nothing else. **The expense list, the Monthly summary
+and the bar chart are not rendered on a narrow viewport at all** — they are
+desktop-only, not hidden behind a scroll. Thumb-sized controls, no hover, no
+sideways scroll.
 
 ### Empty states
 
@@ -204,6 +212,7 @@ money, reports library, sharing, export, savings rate, account balance.
   computed that the JSON does not support.
 - The expense list shows every split of the month, and its sum equals the
   month's Out.
-- Desktop shows the list left, and the donut with the bar chart on the right.
+- Desktop shows the expense list and Monthly summary left, and Spending by
+  category with Income vs spending on the right.
 - A 360 px phone shows the totals and the donut only: no expense list, no
-  bar chart, no horizontal scroll.
+  monthly summary, no bar chart, no horizontal scroll.
