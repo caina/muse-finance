@@ -1,5 +1,5 @@
-/* Mobile-first: the phone is the primary screen. One column, thumb-sized
-   controls, no hover-dependent affordances. */
+/* Mobile-first: the phone is the primary screen. Desktop gets the old app's
+   shape back — expense list on the left, donut on the right. */
 :root {
   --bg: #101014;
   --card: #17171c;
@@ -9,6 +9,14 @@
   --good: #4fd18b;
   --bad: #ff6b6b;
   --radius: 20px;
+
+  --c0: #7c9cff;
+  --c1: #4fd18b;
+  --c2: #ffb454;
+  --c3: #ff6b8a;
+  --c4: #a78bfa;
+  --c5: #4dd0e1;
+  --c6: #8d8d99;
 }
 
 * { box-sizing: border-box; }
@@ -31,7 +39,7 @@ body {
   padding:
     max(14px, env(safe-area-inset-top))
     max(16px, env(safe-area-inset-right))
-    max(20px, env(safe-area-inset-bottom))
+    max(28px, env(safe-area-inset-bottom))
     max(16px, env(safe-area-inset-left));
 }
 
@@ -109,60 +117,91 @@ h1 {
   color: var(--muted);
 }
 
-/* The month's verdict: the one thing the page exists to answer. */
-.verdict { padding: 24px 20px 20px; }
+.card-title .count { color: #6f6f7d; font-weight: 400; }
 
-.verdict .label {
-  margin: 0;
-  font-size: 0.78rem;
+/* The month's totals: money in green, money out red, net by its sign. */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 20px 20px 18px;
+}
+
+.kpi .label {
+  display: block;
+  font-size: 0.72rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
-.verdict .amount {
-  margin: 6px 0 10px;
-  font-size: clamp(2.5rem, 13vw, 3.4rem);
+.kpi .value {
+  display: block;
+  margin-top: 2px;
+  font-size: clamp(1.5rem, 6.5vw, 2rem);
   font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 
-.verdict .amount.positive { color: var(--good); }
-.verdict .amount.negative { color: var(--bad); }
-.verdict .amount.zero { color: var(--ink); }
+.kpi.good .value { color: var(--good); }
+.kpi.bad .value { color: var(--bad); }
+.kpi.neutral .value { color: var(--ink); }
+
+.kpi.net { grid-column: 1 / -1; }
+.kpi.net .state { margin-top: 6px; }
 
 .state {
   display: inline-block;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.state.positive { color: var(--good); background: rgb(79 209 139 / 12%); }
-.state.negative { color: var(--bad); background: rgb(255 107 107 / 12%); }
-.state.zero { color: var(--muted); background: #22222b; }
+.state.good { color: var(--good); background: rgb(79 209 139 / 12%); }
+.state.bad { color: var(--bad); background: rgb(255 107 107 / 12%); }
+.state.neutral { color: var(--muted); background: #22222b; }
 
-.flow {
-  display: flex;
-  gap: 28px;
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+.layout { display: grid; gap: 0; }
+
+/* On a phone the donut is the summary, so it comes before the long list. */
+.chart { order: 1; }
+.list { order: 2; }
+
+.expenses {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
 }
 
-.flow span {
+.expenses li {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 6px;
+  border-radius: 10px;
+}
+
+.expenses .date { color: var(--muted); font-size: 0.76rem; }
+
+.expenses .merchant,
+.expenses .cat {
   display: block;
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.flow strong { font-size: 1rem; font-weight: 600; }
+.expenses .merchant { font-size: 0.9rem; }
+.expenses .cat { color: var(--muted); font-size: 0.72rem; }
+
+.expenses .amt { font-weight: 600; font-size: 0.88rem; }
 
 .donut-wrap {
   display: grid;
@@ -172,7 +211,7 @@ h1 {
 }
 
 .donut-wrap svg {
-  width: min(230px, 68vw);
+  width: min(230px, 60vw);
   height: auto;
   overflow: visible;
 }
@@ -224,18 +263,9 @@ h1 {
 .legend li:active { background: #22222b; }
 .legend li.is-active { background: #22222b; }
 
-.legend .sw {
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
-}
+.legend .sw { width: 12px; height: 12px; border-radius: 4px; }
 
-.legend .name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
+.legend .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .legend .amt { font-weight: 600; }
 
 .legend .share {
@@ -243,43 +273,6 @@ h1 {
   text-align: right;
   color: var(--muted);
   font-size: 0.82rem;
-}
-
-.empty {
-  padding: 26px 8px;
-  text-align: center;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.fresh {
-  overflow-wrap: anywhere;
-  margin-top: 18px;
-  text-align: center;
-  color: #6f6f7d;
-  font-size: 0.72rem;
-  line-height: 1.5;
-}
-
-:focus-visible {
-  outline: 2px solid #7c9cff;
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .donut-wrap .arc { transition: none; }
-}
-
-/* Slice colours as classes, not inline styles: a Space may ship a strict CSP
-   and inline styles would be dropped, leaving an all-grey donut. */
-:root {
-  --c0: #7c9cff;
-  --c1: #4fd18b;
-  --c2: #ffb454;
-  --c3: #ff6b8a;
-  --c4: #a78bfa;
-  --c5: #4dd0e1;
-  --c6: #8d8d99;
 }
 
 .arc.c0 { stroke: var(--c0); }
@@ -298,4 +291,66 @@ h1 {
 .sw.c5 { background: var(--c5); }
 .sw.c6 { background: var(--c6); }
 
-.state-row { margin: 0; }
+.empty {
+  padding: 22px 8px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.fresh {
+  overflow-wrap: anywhere;
+  margin-top: 18px;
+  text-align: center;
+  color: #6f6f7d;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+:focus-visible { outline: 2px solid #7c9cff; outline-offset: 2px; }
+
+/* Desktop: the old app's shape — list on the left, donut on the right,
+   the month's totals across the top. */
+@media (min-width: 900px) {
+  .app {
+    max-width: 76rem;
+    padding: 28px 32px 40px;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 0;
+  }
+
+  h1 { margin: 0; }
+
+  .month { width: 20rem; }
+
+  .kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    padding: 22px 24px;
+  }
+
+  .kpi.net { grid-column: auto; }
+
+  .layout {
+    grid-template-columns: minmax(20rem, 24rem) minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .list { order: 1; }
+  .chart { order: 2; }
+
+  .expenses { max-height: 60vh; overflow-y: auto; }
+
+  .chart .donut-wrap svg { width: min(240px, 20vw); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .donut-wrap .arc { transition: none; }
+}

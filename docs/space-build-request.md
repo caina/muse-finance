@@ -44,6 +44,9 @@ is `docs/read-model.md`. The shape in short:
       "netCents": 105000,
       "categories": [
         { "slug": "rent", "name": "Rent", "cents": -120000 }
+      ],
+      "expenses": [
+        { "date": "2026-11-04", "merchant": "REWE", "category": "food", "amountCents": -5000 }
       ]
     }
   ]
@@ -57,7 +60,10 @@ Rules the renderer relies on:
 - `outCents` is negative and equals the sum of that month's `categories`.
 - `netCents` is `inCents + outCents`; positive is a surplus.
 - `categories` are already rolled up to the top level; `cents` is negative.
-- The whole document is small (under 2,000 rows for a decade).
+- `expenses` is one row per split, oldest first, negative amounts; the
+  month's list is what the left column shows.
+- A month chunk is a few kilobytes, mostly the expense list; think in
+  chunks, not in one whole-history payload.
 
 ## The actions to declare
 
@@ -98,37 +104,52 @@ Returns the same document for the months stored.
 
 ## The page
 
-Single screen, top to bottom.
+One screen, the old app's shape: **totals across the top, the expense list
+on the left, the donut on the right.** Phone stacks it; desktop splits it.
+The same markup serves both, with one breakpoint at 900 px.
 
-1. **Header** — "Money", a month selector (previous/next arrows plus the
-   month label; the latest month is selected by default). Month selection
-   happens in the browser, no request.
-2. **The verdict** — the selected month's `netCents` as the one big number
-   on the page, with its sign and state: positive is green and says
-   "surplus", negative is red and says "deficit". No colour-only signal: the
-   sign and the word are always there. Beneath it, smaller: money in
-   (`inCents`) and money out (magnitude of `outCents`). No savings rate, no
-   balance in v1.
-3. **Where the money went** — a donut of the selected month's categories
-   (spending only, magnitudes). Top 6 slices plus "Other". Beside or beneath
-   it, a ranked legend: colour swatch, name, amount, share of the month.
-   Tapping a slice highlights its legend row; no drilldown in v1.
-4. **Footer** — freshness: "from generation N · built <generatedAt> ·
-   <stored month range>". If the newest stored month is older than the
-   current month, say "no data for this month yet" instead of pretending.
+### Top, both layouts
 
-Empty states: no months stored → a calm "Nothing pushed yet" and the footer;
-a month with no categories → donut replaced by "No spending recorded".
+- **In** in green, **Out** in red, **Net** in green or red by its sign with
+  the word "surplus" or "deficit" beside it. Colour is never the only
+  signal: the sign and the word are always rendered.
+- **Month selector** in the header: arrows plus the month label, latest
+  month selected by default. Selection is client-side, no request.
 
-Accessibility: the donut has an accessible text alternative (the legend is
-the data); the month selector is a labelled control; the surplus/deficit
-state is text, not colour alone.
+### Desktop, 900 px and wider
+
+Two columns under the totals row:
+
+- **Left, fixed 20 to 24 rem: the expense list.** One line per split:
+  short date (`04 Mar`), merchant with the top-level category underneath,
+  amount on the right. The card title shows the count. The list scrolls
+  inside its card when the month is long; the page itself does not grow.
+- **Right, the rest: the donut.** Top 6 slices plus "Other", the month's
+  spending in the centre, and a ranked legend (swatch, name, amount, share).
+  Tapping a slice highlights its legend row; no drilldown in v1.
+
+### Phone
+
+One column, same order: totals, donut, then the expense list. Thumb-sized
+controls, no hover, no sideways scroll.
+
+### Empty states
+
+- No months stored: "Nothing pushed yet" and the footer.
+- A month with no expenses: the list says "No expenses recorded".
+- A month with no categories: the donut says "No spending recorded".
+
+### Accessibility
+
+The donut has a text alternative (the legend is the data); the month
+selector is a labelled control; the surplus/deficit state is text, not
+colour alone; the expense list is a real list of readable rows.
 
 ## What not to build in v1
 
-Transactions, search, receipts, import screens, category editing, budgets,
-money sources, pocket money, reports library, sharing, export, savings rate,
-account balance.
+Transaction search, filtering, editing or pagination (the list is read-only),
+receipts, import screens, category editing, budgets, money sources, pocket
+money, reports library, sharing, export, savings rate, account balance.
 
 ## Acceptance
 
@@ -138,3 +159,7 @@ account balance.
 - Reloading with no network still renders (everything is stored).
 - Every figure on screen equals the value in the pushed JSON; no figure is
   computed that the JSON does not support.
+- The expense list shows every split of the month, and its sum equals the
+  month's Out.
+- Desktop shows list left and donut right; a 360 px phone shows one column
+  with no horizontal scroll.

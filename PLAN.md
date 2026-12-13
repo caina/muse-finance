@@ -63,7 +63,8 @@ number, and the donut below it. No hover, no sideways scroll.
 | In v1 | Out of v1 |
 |---|---|
 | Positive or negative month (net = in + out) | balance, savings rate, trends |
-| Money in and money out for the month | transaction list and search |
+| Money in (green), out (red), net for the month | transaction search, filtering, editing |
+| Expense list of the month, donut beside it on desktop | pagination beyond a month |
 | Donut of top-level categories with shares | budget, money sources, pocket money |
 | Month selector | receipts, Amazon matching |
 | Freshness footer (generation, build time) | category editing, import UI, diagnostics |

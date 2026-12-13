@@ -97,6 +97,10 @@ func build(args []string) error {
 	if err != nil {
 		return err
 	}
+	expensesSQL, err := os.ReadFile(filepath.Join(*sqlDir, "expenses.sql"))
+	if err != nil {
+		return err
+	}
 
 	var months []readmodel.MonthRow
 	if err := duckdb.Query(*db, string(monthsSQL), &months); err != nil {
@@ -106,12 +110,16 @@ func build(args []string) error {
 	if err := duckdb.Query(*db, string(categoriesSQL), &categories); err != nil {
 		return fmt.Errorf("categories: %w", err)
 	}
+	var expenses []readmodel.ExpenseRow
+	if err := duckdb.Query(*db, string(expensesSQL), &expenses); err != nil {
+		return fmt.Errorf("expenses: %w", err)
+	}
 
 	model := readmodel.Assemble(readmodel.Source{
 		Generation:     *generation,
 		ManifestSha256: *manifest,
 		PipelineCommit: *commit,
-	}, months, categories)
+	}, months, categories, expenses)
 	if err := readmodel.Validate(model); err != nil {
 		return err
 	}

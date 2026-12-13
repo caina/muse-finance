@@ -6,8 +6,9 @@ this repository; the only copy in the repo is
 `fixtures/synthetic/read-model.json`, which is invented.
 
 v1 answers two questions and nothing else: **did the month end positive or
-negative**, and **where did the money go**. Features are added later by
-extending this document, not by rebuilding the app.
+negative**, and **where did the money go** — as totals, a donut, and the
+month's expense list. Features are added later by extending this document,
+not by rebuilding the app.
 
 ## Document
 
@@ -30,6 +31,9 @@ extending this document, not by rebuilding the app.
       "netCents": 105000,
       "categories": [
         { "slug": "rent", "name": "Rent", "cents": -120000 }
+      ],
+      "expenses": [
+        { "date": "2026-11-04", "merchant": "REWE", "category": "food", "amountCents": -5000 }
       ]
     }
   ]
@@ -50,10 +54,15 @@ extending this document, not by rebuilding the app.
 | `months[].inCents` | integer cents, ≥ 0. Income in the month. |
 | `months[].outCents` | integer cents, ≤ 0. Spending in the month. |
 | `months[].netCents` | exactly `inCents + outCents`. Positive is a good month. |
-| `months[].categories` | may be empty when the month had no spending. |
+| `months[].categories` | top-level spending, rolled up; may be empty. |
+| `months[].expenses` | the month's expense lines, oldest first; may be empty. |
 | `categories[].slug` | stable id, matches the category taxonomy. |
 | `categories[].name` | display name, already the top-level name. |
 | `categories[].cents` | integer cents, ≤ 0, spending only. |
+| `expenses[].date` | `YYYY-MM-DD`, inside `month`. |
+| `expenses[].merchant` | canonical merchant, else the statement name, else the counterparty. Never empty. |
+| `expenses[].category` | top-level slug. Never empty. |
+| `expenses[].amountCents` | integer cents, < 0. Spending only. |
 
 ## Definitions
 
@@ -69,20 +78,25 @@ section changes first.
 - **Net** is `inCents + outCents`. The view shows it as the month's verdict:
   positive is a surplus, negative is a deficit. It is stored, not derived in
   the browser, so the number on screen is the number the pipeline checked.
-- **Categories** are rolled up to the top-level parent. The document has one
-  row per (month, top-level category), never one per child.
+- **Categories** are rolled up to the top-level parent. One row per
+  (month, top-level category), never one per child.
+- **Expenses** are one row per expense split, so a receipt split three ways
+  is three lines. They are the list beside the donut, not a second
+  aggregation: `sum(expenses[].amountCents)` equals `outCents` for the
+  month, and both are checked.
 
 Deferred until a feature needs them: account balance, savings rate,
-transactions, budgets, contexts, tags.
+budgets, contexts, tags, pagination beyond a month.
 
 ## Size and chunking
 
 - The document is one object, but it is pushed in chunks of months.
 - A chunk is `{ generation, manifestSha256, chunkIndex, chunkCount, months }`
   and the action upserts by `month`. One month per chunk is always valid.
-- Ten years × twelve months × fifteen categories is roughly 1,800 rows,
-  single-digit hundreds of kilobytes. The limit is undocumented, so the
-  pipeline always writes a chunk manifest and never assumes one call.
+- Aggregates are tiny; the expense list dominates. A month of 80 to 150
+  lines is roughly 6 to 12 KB of JSON, so ten years is about 1 MB — which is
+  a push concern, not a storage concern. The limit is undocumented, so the
+  pipeline writes a chunk manifest and never assumes one call.
 
 ## Validation
 
@@ -94,12 +108,15 @@ transactions, budgets, contexts, tags.
 - `netCents == inCents + outCents` for every month;
 - every category has a non-empty slug and name and `cents ≤ 0`;
 - for every month, `sum(categories.cents) == outCents`;
+- every expense has a `YYYY-MM-DD` date inside its month, a non-empty
+  merchant and category, and a negative amount;
 - `source.manifestSha256` is 64 lowercase hex;
 - no field outside this contract (the decoder rejects unknown fields).
 
 ## Privacy
 
-The document is aggregated, but it is still financial data. It lives only in
-the private Drive generation, the Space database, and the local `dist/` that
-is git-ignored. It is never written under the repository tree, never logged
-with amounts, never attached to a message, never published.
+The document is aggregated plus a merchant-level list. It is still financial
+data. It lives only in the private Drive generation, the Space database,
+and the local `dist/` that is git-ignored. It is never written under the
+repository tree, never logged with amounts, never attached to a message,
+never published.

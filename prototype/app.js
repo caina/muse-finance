@@ -34,41 +34,70 @@ let index = 0
 
 const money = (cents, exact) => (exact ? fmtExact : fmtRound).format(cents / 100)
 
-function monthLabel(key) {
-  const [year, month] = key.split('-').map(Number)
-  return MONTH_NAMES[month - 1] + ' ' + year
-}
-
 function esc(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[char]))
 }
 
+function monthLabel(key) {
+  const [year, month] = key.split('-').map(Number)
+  return MONTH_NAMES[month - 1] + ' ' + year
+}
+
+function dayLabel(iso) {
+  const [, month, day] = iso.split('-').map(Number)
+  return String(day).padStart(2, '0') + ' ' + MONTH_NAMES[month - 1].slice(0, 3)
+}
+
 function showError(message) {
   el('monthLabel').textContent = '—'
-  el('verdict').innerHTML = '<p class="empty">' + esc(message) + '</p>'
+  el('kpis').innerHTML = '<p class="empty">' + esc(message) + '</p>'
+  el('expenses').innerHTML = ''
   el('donut').innerHTML = ''
   el('legend').innerHTML = ''
   el('freshness').textContent = ''
 }
 
-// The month's verdict: the one question the page exists to answer. Colour is
-// never the only signal — the sign and the word are always rendered.
-function renderVerdict(month) {
+// The month's totals. Money in is green, money out is red, and the net keeps
+// its sign and a word, so colour is never the only signal.
+function renderKpis(month) {
   const net = month.netCents
-  const tone = net === 0 ? 'zero' : net > 0 ? 'positive' : 'negative'
+  const tone = net === 0 ? 'neutral' : net > 0 ? 'good' : 'bad'
   const state = net === 0 ? 'even' : net > 0 ? 'surplus' : 'deficit'
   const sign = net > 0 ? '+' : net < 0 ? '−' : ''
 
-  el('verdict').innerHTML =
-    '<p class="label">' + esc(monthLabel(month.month)) + '</p>' +
-    '<p class="amount ' + tone + '">' + sign + esc(money(Math.abs(net), false)) + '</p>' +
-    '<p class="state-row"><span class="state ' + tone + '">' + state + '</span></p>' +
-    '<div class="flow">' +
-      '<div><span>in</span><strong>' + esc(money(month.inCents, false)) + '</strong></div>' +
-      '<div><span>out</span><strong>' + esc(money(Math.abs(month.outCents), false)) + '</strong></div>' +
-    '</div>'
+  el('kpis').innerHTML =
+    '<div class="kpi good"><span class="label">in</span>' +
+      '<strong class="value">' + esc(money(month.inCents, false)) + '</strong></div>' +
+    '<div class="kpi bad"><span class="label">out</span>' +
+      '<strong class="value">' + esc(money(Math.abs(month.outCents), false)) + '</strong></div>' +
+    '<div class="kpi net ' + tone + '"><span class="label">net</span>' +
+      '<strong class="value">' + sign + esc(money(Math.abs(net), false)) + '</strong>' +
+      '<span class="state ' + tone + '">' + state + '</span></div>'
+}
+
+// The expense list: one line per split, oldest first.
+function renderExpenses(month) {
+  const rows = month.expenses || []
+
+  el('expenseCount').textContent = rows.length === 0 ? '' : '(' + rows.length + ')'
+
+  if (rows.length === 0) {
+    el('expenses').innerHTML = '<li class="empty">No expenses recorded</li>'
+    return
+  }
+
+  el('expenses').innerHTML = rows.map((expense) =>
+    '<li>' +
+      '<span class="date">' + esc(dayLabel(expense.date)) + '</span>' +
+      '<span class="what">' +
+        '<span class="merchant">' + esc(expense.merchant) + '</span>' +
+        '<span class="cat">' + esc(expense.category) + '</span>' +
+      '</span>' +
+      '<span class="amt">−' + esc(money(Math.abs(expense.amountCents), true)) + '</span>' +
+    '</li>'
+  ).join('')
 }
 
 // Top-level categories, magnitudes, largest first, with the tail rolled into
@@ -84,6 +113,11 @@ function slices(month) {
   const head = ranked.slice(0, MAX_SLICES)
   const tail = ranked.slice(MAX_SLICES).reduce((sum, category) => sum + category.cents, 0)
   return head.concat([{ name: 'Other', cents: tail }])
+}
+
+function describe(items, total) {
+  return 'Spending by category: ' + items.map((item) =>
+    item.name + ' ' + ((item.cents / total) * 100).toFixed(0) + '%').join(', ')
 }
 
 function renderBreakdown(month) {
@@ -130,13 +164,8 @@ function renderBreakdown(month) {
   bindHighlight()
 }
 
-function describe(items, total) {
-  return 'Spending by category: ' + items.map((item) =>
-    item.name + ' ' + ((item.cents / total) * 100).toFixed(0) + '%').join(', ')
-}
-
 // Tapping a slice or its legend row highlights both; tapping again clears.
-// Hover is not part of the interaction: this is a phone screen.
+// Hover is not part of the interaction: this is a phone-first page.
 function bindHighlight() {
   const donut = el('donut')
   const legend = el('legend')
@@ -185,7 +214,8 @@ function render() {
   el('prev').disabled = index === 0
   el('next').disabled = index === model.months.length - 1
 
-  renderVerdict(month)
+  renderKpis(month)
+  renderExpenses(month)
   renderBreakdown(month)
 }
 
