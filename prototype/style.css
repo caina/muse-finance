@@ -513,7 +513,18 @@ body {
      donut, leaving the summary column empty under it. */
   .bars { grid-column: 1; grid-row: 1; }
   .summary { grid-column: 2; grid-row: 1; }
-  .chart { grid-column: 1; grid-row: 2; }
+  /* The category card spans both columns, ending on the same right edge as
+     the summary. */
+  .chart { grid-column: 1 / -1; grid-row: 2; }
+
+  .chart .card-body {
+    display: grid;
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  .chart .donut-wrap { margin: 0; }
 
   .list .card-body { padding-top: 6px; padding-bottom: 10px; }
 
