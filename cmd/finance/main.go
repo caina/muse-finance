@@ -23,6 +23,7 @@ import (
 
 	"github.com/caina/muse-finance/internal/duckdb"
 	"github.com/caina/muse-finance/internal/export"
+	"github.com/caina/muse-finance/internal/push"
 	"github.com/caina/muse-finance/internal/readmodel"
 )
 
@@ -40,6 +41,8 @@ func main() {
 		err = verify(os.Args[2:])
 	case "export":
 		err = runExport(os.Args[2:])
+	case "chunks":
+		err = runChunks(os.Args[2:])
 	case "help", "-h", "--help":
 		usage()
 		return
@@ -61,6 +64,7 @@ func usage() {
                  [-sql sql] [-out dist/read-model.json] [-commit <sha>]
   finance verify -file <read model.json>
   finance export -db <duckdb file> [-generation 1] [-sql sql] [-out dist/export]
+  finance chunks [-file dist/read-model.json] [-out dist/push] [-months-per-chunk 6]
 `)
 }
 
@@ -224,6 +228,47 @@ func runExport(args []string) error {
 		manifest.Files[0].Rows,
 		manifest.Files[0].Sha256,
 		filepath.Join(*out, export.ManifestName))
+
+	return nil
+}
+
+// runChunks cuts the read model into the payloads the Space's push action
+// takes, so a whole history can be imported one call at a time.
+func runChunks(args []string) error {
+	fs := flag.NewFlagSet("chunks", flag.ContinueOnError)
+	file := fs.String("file", "dist/read-model.json", "read model to split")
+	out := fs.String("out", "dist/push", "directory for chunk-*.json and plan.json")
+	perChunk := fs.Int("months-per-chunk", 6, "months in each action call")
+
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if err := guardOutputPath(*out); err != nil {
+		return err
+	}
+
+	f, err := os.Open(*file)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	model, err := readmodel.Decode(f)
+	if err != nil {
+		return fmt.Errorf("%s: %w", *file, err)
+	}
+
+	chunks, err := push.Split(model, *perChunk)
+	if err != nil {
+		return err
+	}
+	plan, err := push.Write(*out, chunks, model.Source, *perChunk)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("wrote %d chunks of at most %d months into %s\n  months: %d, plan: %s\n",
+		len(plan.Chunks), *perChunk, *out, plan.Months, filepath.Join(*out, "plan.json"))
 
 	return nil
 }
