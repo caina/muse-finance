@@ -26,6 +26,9 @@ func validModel() Model {
 			Expenses: []Expense{{
 				Date: "2026-01-05", Merchant: "Shop", Category: "food", AmountCents: -400,
 			}},
+			Income: []Income{{
+				Date: "2026-01-01", Source: "Employer", Category: "salary", AmountCents: 1000,
+			}},
 		}},
 	}
 }
@@ -98,7 +101,11 @@ func TestAssembleSortsAndRollsUp(t *testing.T) {
 		{Month: "2026-01", Date: "2026-01-09", Merchant: "Shop", Category: "fun", AmountCents: -10},
 		{Month: "2026-01", Date: "2026-01-02", Merchant: "Shop", Category: "food", AmountCents: -30},
 	}
-	model := Assemble(meta, months, categories, expenses)
+	income := []IncomeRow{
+		{Month: "2026-01", Date: "2026-01-01", Source: "Employer", Category: "salary", AmountCents: 100},
+		{Month: "2026-02", Date: "2026-02-01", Source: "Employer", Category: "salary", AmountCents: 200},
+	}
+	model := Assemble(meta, months, categories, expenses, income)
 
 	if got := []string{model.Months[0].Month, model.Months[1].Month}; got[0] != "2026-01" || got[1] != "2026-02" {
 		t.Fatalf("months not sorted: %v", got)

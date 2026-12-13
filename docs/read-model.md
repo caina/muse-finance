@@ -34,6 +34,9 @@ not by rebuilding the app.
       ],
       "expenses": [
         { "date": "2026-11-04", "merchant": "REWE", "category": "food", "amountCents": -5000 }
+      ],
+      "income": [
+        { "date": "2026-11-01", "source": "Example Employer", "category": "salary", "amountCents": 335000 }
       ]
     }
   ]
@@ -56,6 +59,11 @@ not by rebuilding the app.
 | `months[].netCents` | exactly `inCents + outCents`. Positive is a good month. |
 | `months[].categories` | top-level spending, rolled up; may be empty. |
 | `months[].expenses` | the month's expense lines, oldest first; may be empty. |
+| `months[].income` | the month's income origin lines, largest first; may be empty. Shown small under the Income total. |
+| `income[].date` | `YYYY-MM-DD`, inside `month`. |
+| `income[].source` | who the money came from. Never empty. |
+| `income[].category` | top-level slug. Never empty. |
+| `income[].amountCents` | integer cents, > 0. Lines sum to `inCents`. |
 | `categories[].slug` | stable id, matches the category taxonomy. |
 | `categories[].name` | display name, already the top-level name. |
 | `categories[].cents` | integer cents, ≤ 0, spending only. |
