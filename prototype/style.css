@@ -515,6 +515,12 @@ h1 {
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   }
 
+  /* Row one: the bars and the summary share the height. Row two is the
+     donut, leaving the summary column empty under it. */
+  .bars { grid-column: 1; grid-row: 1; }
+  .summary { grid-column: 2; grid-row: 1; }
+  .chart { grid-column: 1; grid-row: 2; }
+
   .list .card-body { padding-top: 6px; padding-bottom: 10px; }
 
   .expenses li { padding: 11px 0; }
