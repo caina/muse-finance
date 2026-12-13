@@ -107,7 +107,9 @@ uncategorised remainder expense row so splits always sum exactly. See
   payload and quota limits are measured and recorded.
 - **Phase 3, export and pipelines.** Canonical CSV contract and schema
   registry; local DuckDB export; generation one in Drive; parsers,
-  dedupe and categorisation ported. Accept: full reconciliation in
+  dedupe and categorisation ported. The first slice exists: `finance
+  export` writes the readable expense sheet plus its manifest to a
+  private path. Accept: full reconciliation in
   `docs/migration-validation.md` passes; re-importing adds zero rows; an
   overlapping statement adds only the excess.
 - **Phase 4, parallel run.** Dual import of all real files into the local

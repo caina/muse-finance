@@ -58,3 +58,23 @@ func TestQueryReportsStderr(t *testing.T) {
 		t.Fatalf("want stderr in the error, got %v", err)
 	}
 }
+
+func TestCSVReturnsHeadedRows(t *testing.T) {
+	fakeCLI(t, "#!/bin/sh\nprintf 'date,amount_cents\\n2026-03-04,-2000\\n'\n")
+
+	out, err := CSV("ledger.duckdb", "select 1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(out) != "date,amount_cents\n2026-03-04,-2000\n" {
+		t.Fatalf("unexpected csv: %q", out)
+	}
+}
+
+func TestCSVRejectsEmptyOutput(t *testing.T) {
+	fakeCLI(t, "#!/bin/sh\nexit 0\n")
+
+	if _, err := CSV("ledger.duckdb", "select 1"); err == nil {
+		t.Fatal("empty output accepted")
+	}
+}
