@@ -95,7 +95,9 @@ Behaviour:
 - Return `{ "accepted": <months>, "generation": <n>, "storedMonths": <n> }`.
 
 The payload limit is **unknown**; treat `chunkCount > 1` as normal, never as
-an error. One month per chunk must be a valid call.
+an error. One month per chunk must be a valid call. The pipeline produces
+these files with `finance chunks`; `docs/import.md` is the import
+procedure.
 
 ### `read_read_model` (read)
 

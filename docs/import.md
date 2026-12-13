@@ -1,0 +1,72 @@
+# Importing all data
+
+How the whole ledger reaches a Space, and how to re-run it safely. The Space
+cannot be handed a file and cannot fetch one; the only channel is the
+`push_read_model` action Muse invokes. This is the procedure around that
+action.
+
+## 1. Build the read model
+
+```sh
+go run ./cmd/finance build -db ~/money.duckdb \
+  -manifest-sha <64 hex> -out dist/read-model.json
+```
+
+One document, every month, validated on the way out. Nothing is pushed from
+the build.
+
+## 2. Cut it into action payloads
+
+```sh
+go run ./cmd/finance chunks -file dist/read-model.json -out dist/push -months-per-chunk 6
+```
+
+Writes `chunk-000.json`, `chunk-001.json`, … and `plan.json`. Each chunk is
+exactly the argument the action takes: `generation`, `manifestSha256`,
+`chunkIndex`, `chunkCount`, `months`. The plan records each chunk's months,
+byte size and SHA-256, so a push can be checked afterwards.
+
+## 3. Send every chunk
+
+Ask Muse to invoke `push_read_model` once per file, for example:
+
+> Push `dist/push/chunk-000.json` through `push_read_model`, then
+> `chunk-001.json`, and so on. Report each call's `accepted` and
+> `storedMonths`.
+
+Order does not matter and replay is safe: the action upserts by month and
+ignores a chunk it has already stored.
+
+## 4. Check the result
+
+- The read action returns every month listed in `plan.json`, with the same
+  generation.
+- `storedMonths` equals `months` in `plan.json`.
+- The Space's freshness footer shows the generation and build time.
+
+If a chunk is rejected for payload size, re-cut with `-months-per-chunk 1`.
+One month is always a valid call, and the generation does not change, so the
+import simply continues.
+
+## First import and refresh are the same command
+
+- **First import**: every month, six per chunk to start.
+- **Refresh**: the months that changed — in practice the current month plus
+  any corrected month. Re-sending everything is safe, just slower.
+- **A month pushed again replaces the stored one.** Nothing merges, so a
+  correction is a re-push of that month, not a new document.
+
+## If the action does not exist
+
+Actions are part of the build. A Space built without `push_read_model` needs
+a rebuild to gain it; its stored data survives that. So specify the action
+in the build request, not after the fact.
+
+## What is deliberately not here
+
+- **No import screen in the Space.** It has no server code of its own, and
+  its actions are agent-invoked, not reachable from the page.
+- **No Space fetching from Drive or GitHub.** Egress is blocked, and it
+  would put Drive credentials inside the Space.
+- **No file upload of the ledger.** The pipeline runs on the machine; only
+  the JSON crosses.

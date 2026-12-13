@@ -112,7 +112,8 @@ uncategorised remainder expense row so splits always sum exactly. See
   export` writes the readable expense sheet plus its manifest to a
   private path. Accept: full reconciliation in
   `docs/migration-validation.md` passes; re-importing adds zero rows; an
-  overlapping statement adds only the excess.
+  overlapping statement adds only the excess; the full history imports in
+  chunks whose checksums match `plan.json`.
 - **Phase 4, parallel run.** Dual import of all real files into the local
   app and the pipeline. Accept: at least one statement cycle per account
   and two imports per source type, with zero unexplained differences.

@@ -40,6 +40,8 @@ a one-page Space renderer. The real ledger is not connected yet.
   Space has no framework.
 - `docs/read-model.md` — the v1 JSON contract for money health and the
   spending breakdown.
+- `docs/import.md` — how the whole history reaches a Space: build, chunk,
+  push, verify.
 - `docs/current-app-brief.md` — the existing local app as it is today.
 - `docs/architecture.md` — the pipeline architecture in detail.
 - `docs/data-contracts.md` — canonical CSV rules, generations and the
@@ -68,6 +70,7 @@ python3 -m http.server 8080
 go run ./cmd/finance build -db ~/money.duckdb -manifest-sha <64 hex> -out dist/read-model.json
 go run ./cmd/finance verify -file dist/read-model.json
 go run ./cmd/finance export -db ~/money.duckdb -out dist/export   # expenses.csv + manifest
+go run ./cmd/finance chunks -file dist/read-model.json -out dist/push # Space import payloads
 ```
 
 The read model is written to `dist/` (git-ignored) or outside the
