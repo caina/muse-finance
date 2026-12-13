@@ -184,11 +184,14 @@ Mapping the shape the owner sketched on 2026-12-13:
 - the item-level `category` is a single level in the sketch; the export
   keeps both, because a split can sit on a child category.
 
-CSV rather than XLSX: one file, no dependency, and Sheets opens it
-directly. An XLSX can be downloaded from Sheets when a binary copy is
-needed. This sheet contains raw bank descriptions, so it is the most
-sensitive derived file in the system: private Drive only, never in this
-repository, never pasted into chat.
+Two files from one command. `expenses.xlsx` is the workbook that goes to
+Google Drive: one sheet, a frozen bold header, money and quantities as real
+numbers so they sum and pivot, and column widths that fit the content.
+`expenses.csv` carries the same rows for machines and diffs.
+
+This sheet contains raw bank descriptions, so it is the most sensitive
+derived file in the system: private Drive only, never in this repository,
+never pasted into chat.
 
 ## Scale unknowns
 
