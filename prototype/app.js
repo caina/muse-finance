@@ -31,6 +31,8 @@ const fmtRound = new Intl.NumberFormat('de-DE', {
 
 let model = null
 let index = 0
+// The category the expense list is drilled into, as a top-level slug.
+let drill = null
 
 const money = (cents, exact) => (exact ? fmtExact : fmtRound).format(cents / 100)
 
@@ -98,15 +100,24 @@ function incomeOrigin(month) {
   ).join('') + '</ul>'
 }
 
-// The expense list: one line per split, oldest first.
+// The expense list: one line per split, oldest first. Drilled into a
+// category, it shows only that category's lines.
 function renderExpenses(month) {
-  const rows = month.expenses || []
+  const all = month.expenses || []
+  const rows = drill === null ? all : all.filter((expense) => expense.category === drill)
 
+  const name = drill === null
+    ? 'Expenses'
+    : (month.categories.find((category) => category.slug === drill) || { name: drill }).name
+
+  el('list-title').textContent = name
+  el('clearDrill').hidden = drill === null
   el('expenseCount').textContent =
     rows.length === 0 ? 'none' : rows.length + (rows.length === 1 ? ' line' : ' lines')
 
   if (rows.length === 0) {
-    el('expenses').innerHTML = '<li class="empty">No expenses recorded</li>'
+    el('expenses').innerHTML = '<li class="empty">' +
+      esc(drill === null ? 'No expenses recorded' : 'No lines in this category') + '</li>'
     return
   }
 
@@ -128,13 +139,17 @@ function slices(month) {
   const ranked = month.categories
     .slice()
     .sort((a, b) => a.cents - b.cents)
-    .map((category) => ({ name: category.name, cents: Math.abs(category.cents) }))
+    .map((category) => ({
+      slug: category.slug,
+      name: category.name,
+      cents: Math.abs(category.cents),
+    }))
 
   if (ranked.length <= MAX_SLICES) return ranked
 
   const head = ranked.slice(0, MAX_SLICES)
   const tail = ranked.slice(MAX_SLICES).reduce((sum, category) => sum + category.cents, 0)
-  return head.concat([{ name: 'Other', cents: tail }])
+  return head.concat([{ slug: null, name: 'Other', cents: tail }])
 }
 
 function describe(items, total) {
@@ -185,31 +200,34 @@ function renderBreakdown(month) {
     '</li>'
   }).join('')
 
-  bindHighlight()
+  const drilled = items.findIndex((item) => item.slug !== null && item.slug === drill)
+  donut.classList.toggle('dimmed', drill !== null)
+  donut.querySelectorAll('.arc').forEach((arc) => {
+    arc.classList.toggle('is-active', Number(arc.dataset.index) === drilled)
+  })
+  el('legend').querySelectorAll('li').forEach((row) => {
+    row.classList.toggle('is-active', Number(row.dataset.index) === drilled)
+  })
+
+  bindDrill(items)
 }
 
-// Tapping a slice or its legend row highlights both; tapping again clears.
+// Tapping a slice or its legend row drills the expense list into that
+// category; tapping it again, or "show all", clears it. "Other" is a roll-up of
+// several categories, so it has nothing to drill into.
 // Hover is not part of the interaction: this is a phone-first page.
-function bindHighlight() {
-  const donut = el('donut')
-  const legend = el('legend')
-  let active = null
-
-  function select(selected) {
-    active = active === selected ? null : selected
-    donut.classList.toggle('dimmed', active !== null)
-    donut.querySelectorAll('.arc').forEach((arc) => {
-      arc.classList.toggle('is-active', Number(arc.dataset.index) === active)
-    })
-    legend.querySelectorAll('li').forEach((row) => {
-      row.classList.toggle('is-active', Number(row.dataset.index) === active)
-    })
+function bindDrill(items) {
+  function select(index) {
+    const item = items[index]
+    if (!item || item.slug === null) return
+    drill = drill === item.slug ? null : item.slug
+    render()
   }
 
-  donut.querySelectorAll('.arc').forEach((arc) => {
+  el('donut').querySelectorAll('.arc').forEach((arc) => {
     arc.addEventListener('click', () => select(Number(arc.dataset.index)))
   })
-  legend.querySelectorAll('li').forEach((row) => {
+  el('legend').querySelectorAll('li').forEach((row) => {
     row.addEventListener('click', () => select(Number(row.dataset.index)))
   })
 }
@@ -334,6 +352,12 @@ function renderFreshness(doc) {
 
 function render() {
   const month = model.months[index]
+
+  // A drill that the selected month does not have is dropped, not carried.
+  if (drill !== null && !month.categories.some((category) => category.slug === drill)) {
+    drill = null
+  }
+
   const count = (month.expenses || []).length
 
   el('monthLabel').textContent = monthLabel(month.month)
@@ -349,6 +373,11 @@ function render() {
   renderBreakdown(month)
   renderBars()
 }
+
+el('clearDrill').addEventListener('click', () => {
+  drill = null
+  render()
+})
 
 el('prev').addEventListener('click', () => {
   if (index > 0) { index -= 1; render() }

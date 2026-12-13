@@ -162,6 +162,16 @@ body {
   font-size: 0.75rem;
 }
 
+.link {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font: inherit;
+  cursor: pointer;
+}
+
 .card-body { padding: 16px 20px; }
 
 /* Totals: three cards, money in green, money out red. */
