@@ -56,13 +56,22 @@ case "$remote_url" in
     case "$greeting" in
       *"Hi caina!"*|*"Hi caina/muse-finance!"*) ;;
       *)
+        # The configured key is read from ssh itself, so no local key name
+        # is written down in this public repository.
+        identity="$(ssh -G "$host" 2>/dev/null | awk -v home="$HOME" \
+          '/^identityfile /{ sub(/^~/, home, $2); print $2; exit }')"
+        pubkey=""
+        if [ -n "$identity" ] && [ -f "$identity.pub" ]; then
+          pubkey="$(cat "$identity.pub")"
+        fi
+
         cat >&2 <<EOF
 BLOCKED: SSH to $host did not authenticate as the personal account.
 
-Add this public key on GitHub as a repository deploy key with write access
-(Settings -> Deploy keys), or to the caina account's SSH keys:
+Add the personal public key on GitHub as a repository deploy key with write
+access (Settings -> Deploy keys), or to the caina account's SSH keys:
 
-  $(cat "$HOME/.ssh/id_ed25519_caina_muse.pub" 2>/dev/null || echo "<key missing>")
+  ${pubkey:-<no public key found for the configured identity>}
 
 Then confirm with: ssh -T $host
 EOF

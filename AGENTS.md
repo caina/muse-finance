@@ -57,11 +57,11 @@ ssh -T github-caina   # must greet "Hi caina!" or "Hi caina/muse-finance!"
 git remote -v         # must be git@github-caina:caina/muse-finance.git
 ```
 
-If the personal credential is missing, stop and ask the owner to add
-`~/.ssh/id_ed25519_caina_muse.pub` on GitHub: as a repository deploy key
-with write access, or to the `caina` account's SSH keys. Do not "just push
-anyway" because it happens to work — a push through the wrong account is
-exactly what this rule forbids.
+If the personal credential is missing, stop: the owner adds the public half
+of the key configured for that alias (`ssh -G github-caina`) to GitHub, as a
+repository deploy key with write access or as an account SSH key. Do not
+"just push anyway" because it happens to work — a push through the wrong
+account is exactly what this rule forbids.
 
 Push with `scripts/push.sh`, never a bare `git push`: it runs the privacy
 scan and refuses when the credential is not the personal one.
