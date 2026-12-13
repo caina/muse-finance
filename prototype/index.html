@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Money — local prototype</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <p class="proto">
+      Local prototype over synthetic data. The real Space is built by Muse
+      from <code>docs/space-build-request.md</code> — this page is not deployed.
+    </p>
+
+    <header class="head">
+      <h1>Money</h1>
+
+      <div class="month" role="group" aria-label="Month">
+        <button id="prev" class="step" type="button" aria-label="Previous month">‹</button>
+        <p id="monthLabel" class="month-label" aria-live="polite">—</p>
+        <button id="next" class="step" type="button" aria-label="Next month">›</button>
+      </div>
+    </header>
+
+    <section id="verdict" class="card verdict" aria-live="polite"></section>
+
+    <section class="card" aria-labelledby="breakdown-title">
+      <h2 id="breakdown-title" class="card-title">Where the money went</h2>
+      <div id="donut" class="donut-wrap"></div>
+      <ol id="legend" class="legend"></ol>
+    </section>
+
+    <footer id="freshness" class="fresh"></footer>
+  </main>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

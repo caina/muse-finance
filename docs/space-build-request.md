@@ -1,0 +1,140 @@
+# Space build request
+
+The text we hand to Muse to build the Space. It is a **functional spec**, not
+a file bundle: the builder owns the stack, we own the data contract. Keep it
+in sync with `docs/read-model.md`; if they disagree, the contract wins.
+
+Version 1, 2026-12-13. Scope is one screen with two jobs: **is the month
+positive or negative**, and **where did the money go**.
+
+## What to build
+
+A private fullstack Space called **Money**, a single dashboard page that
+reads a monthly read model from the Space's own database and renders it.
+
+- One page. No navigation, no routing.
+- No external network requests of any kind: no CDNs, no fonts, no
+  telemetry, no third-party APIs, no images fetched from the web.
+- No sign-in, no user management, no chat.
+- Capability manifest: **public web reading off; no connector access**.
+- **Mobile-first.** Muse is primarily a mobile app; the Space will be opened
+  on a phone almost every time. Design the narrow viewport first (360 px
+  wide), not as a desktop page that shrinks. Consequences the builder must
+  honour: nothing depends on hover, tap targets are at least 44 px, the hero
+  number is readable without zooming, the page never scrolls sideways, and
+  the layout respects the phone's safe-area insets.
+
+## Data the Space receives
+
+A read model, pushed by an action after each pipeline run. The full contract
+is `docs/read-model.md`. The shape in short:
+
+```json
+{
+  "schemaVersion": 1,
+  "kind": "finance.read-model",
+  "generatedAt": "2026-12-13T09:00:00Z",
+  "source": { "generation": 7, "manifestSha256": "<64 hex>", "pipelineCommit": "<sha>" },
+  "currency": "EUR",
+  "months": [
+    {
+      "month": "2026-11",
+      "inCents": 335000,
+      "outCents": -230000,
+      "netCents": 105000,
+      "categories": [
+        { "slug": "rent", "name": "Rent", "cents": -120000 }
+      ]
+    }
+  ]
+}
+```
+
+Rules the renderer relies on:
+
+- `month` is `YYYY-MM`, ascending, unique.
+- All money is **integer cents**; negative is outflow. Never a float euro.
+- `outCents` is negative and equals the sum of that month's `categories`.
+- `netCents` is `inCents + outCents`; positive is a surplus.
+- `categories` are already rolled up to the top level; `cents` is negative.
+- The whole document is small (under 2,000 rows for a decade).
+
+## The actions to declare
+
+### `push_read_model` (write)
+
+Invoked by the agent, not by the page.
+
+Input:
+
+```json
+{
+  "generation": 7,
+  "manifestSha256": "<64 hex>",
+  "chunkIndex": 0,
+  "chunkCount": 1,
+  "months": [ /* as above, one or more */ ]
+}
+```
+
+Behaviour:
+
+- Upsert by `month`: a month present in the push replaces that month; months
+  not in the push are left alone. Pushing the same chunk twice changes
+  nothing (idempotent replay).
+- Reject and write nothing if `schemaVersion` is not 1, if a month is not
+  `YYYY-MM`, if any money value is not an integer, if
+  `sum(categories.cents) != outCents`, or if `generation` is lower than the
+  stored one for that month.
+- Return `{ "accepted": <months>, "generation": <n>, "storedMonths": <n> }`.
+
+The payload limit is **unknown**; treat `chunkCount > 1` as normal, never as
+an error. One month per chunk must be a valid call.
+
+### `read_read_model` (read)
+
+Optional if the page can query the database directly, required if it cannot.
+Returns the same document for the months stored.
+
+## The page
+
+Single screen, top to bottom.
+
+1. **Header** — "Money", a month selector (previous/next arrows plus the
+   month label; the latest month is selected by default). Month selection
+   happens in the browser, no request.
+2. **The verdict** — the selected month's `netCents` as the one big number
+   on the page, with its sign and state: positive is green and says
+   "surplus", negative is red and says "deficit". No colour-only signal: the
+   sign and the word are always there. Beneath it, smaller: money in
+   (`inCents`) and money out (magnitude of `outCents`). No savings rate, no
+   balance in v1.
+3. **Where the money went** — a donut of the selected month's categories
+   (spending only, magnitudes). Top 6 slices plus "Other". Beside or beneath
+   it, a ranked legend: colour swatch, name, amount, share of the month.
+   Tapping a slice highlights its legend row; no drilldown in v1.
+4. **Footer** — freshness: "from generation N · built <generatedAt> ·
+   <stored month range>". If the newest stored month is older than the
+   current month, say "no data for this month yet" instead of pretending.
+
+Empty states: no months stored → a calm "Nothing pushed yet" and the footer;
+a month with no categories → donut replaced by "No spending recorded".
+
+Accessibility: the donut has an accessible text alternative (the legend is
+the data); the month selector is a labelled control; the surplus/deficit
+state is text, not colour alone.
+
+## What not to build in v1
+
+Transactions, search, receipts, import screens, category editing, budgets,
+money sources, pocket money, reports library, sharing, export, savings rate,
+account balance.
+
+## Acceptance
+
+- A synthetic read model with three months renders correctly.
+- Pushing a fourth month updates the page without a rebuild.
+- Replaying the same push leaves the rendered figures unchanged.
+- Reloading with no network still renders (everything is stored).
+- Every figure on screen equals the value in the pushed JSON; no figure is
+  computed that the JSON does not support.

@@ -1,0 +1,31 @@
+name: privacy
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: No day-job identity in history
+        run: |
+          if git log --format='%ae%n%ce' | grep -qi 'cariad\.technology'; then
+            echo "::error::a commit is authored by the day-job identity"
+            echo "Hard rule: commits are Caina <819598+caina@users.noreply.github.com>."
+            exit 1
+          fi
+
+      - name: No financial data in the tree
+        run: bash scripts/privacy-scan.sh --all
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+
+      - name: Go tests
+        run: go test ./...

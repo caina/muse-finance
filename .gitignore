@@ -21,3 +21,8 @@ credentials/
 node_modules/
 dist/
 .DS_Store
+
+# Built read model and its hash: derived financial data, never committed.
+dist/
+/read-model.json
+*.sha256

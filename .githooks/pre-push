@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Refuses a push that breaks the two standing rules of this repository:
+# no financial data, and never the day-job identity.
+#
+# Installed by scripts/install-hooks.sh (core.hooksPath=.githooks).
+
+set -uo pipefail
+
+root="$(git rev-parse --show-toplevel)" || exit 1
+cd "$root" || exit 1
+
+email="$(git config user.email || true)"
+if [ "$email" != "819598+caina@users.noreply.github.com" ]; then
+  cat >&2 <<EOF
+BLOCKED: this checkout pushes as "${email:-<unset>}".
+Hard rule: commits and pushes are made as Caina <819598+caina@users.noreply.github.com>.
+
+  git config user.email "819598+caina@users.noreply.github.com"
+
+If the personal account is not authenticated, stop and ask the owner for a
+credential. Do not push through the day-job account.
+EOF
+  exit 1
+fi
+
+zero="0000000000000000000000000000000000000000"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -n "${local_sha:-}" ] || continue
+  [ "$local_sha" = "$zero" ] && continue
+
+  remote_sha="${remote_sha:-$zero}"
+  if [ "$remote_sha" = "$zero" ]; then
+    # New branch: everything not already on a remote is about to be published.
+    range="$local_sha --not --remotes"
+  else
+    range="$remote_sha..$local_sha"
+  fi
+
+  # shellcheck disable=SC2086 # $range is two arguments on purpose.
+  if git log --format='%ae%n%ce' $range 2>/dev/null | grep -qi 'cariad\.technology'; then
+    cat >&2 <<EOF
+BLOCKED: the commits being pushed contain an @cariad.technology identity.
+Author every commit as Caina <819598+caina@users.noreply.github.com>.
+EOF
+    exit 1
+  fi
+done
+
+bash "$root/scripts/privacy-scan.sh" --all || exit 1
