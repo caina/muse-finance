@@ -42,32 +42,19 @@
         <section id="kpis" class="kpis" aria-label="Month totals"></section>
 
         <div class="columns">
-          <div class="charts">
-            <section class="card bars" aria-labelledby="bars-title">
-              <header class="card-head">
-                <h2 id="bars-title" class="card-title">Income vs spending</h2>
-                <p class="card-desc">Last six months</p>
-              </header>
-              <div class="card-body">
-                <p class="bar-legend" aria-hidden="true">
-                  <span class="key"><span class="sw in"></span>income</span>
-                  <span class="key"><span class="sw out"></span>spending</span>
-                </p>
-                <div id="bars"></div>
-              </div>
-            </section>
-
-            <section class="card" aria-labelledby="chart-title">
-              <header class="card-head">
-                <h2 id="chart-title" class="card-title">Spending by category</h2>
-                <p class="card-desc">Top level, rolled up</p>
-              </header>
-              <div class="card-body">
-                <div id="donut" class="donut-wrap"></div>
-                <ol id="legend" class="legend"></ol>
-              </div>
-            </section>
-          </div>
+          <section class="card bars" aria-labelledby="bars-title">
+            <header class="card-head">
+              <h2 id="bars-title" class="card-title">Income vs spending</h2>
+              <p class="card-desc">Last six months</p>
+            </header>
+            <div class="card-body">
+              <p class="bar-legend" aria-hidden="true">
+                <span class="key"><span class="sw in"></span>income</span>
+                <span class="key"><span class="sw out"></span>spending</span>
+              </p>
+              <div id="bars"></div>
+            </div>
+          </section>
 
           <section class="card summary" aria-labelledby="summary-title">
             <header class="card-head">
@@ -75,6 +62,17 @@
               <p class="card-desc">What was kept</p>
             </header>
             <div class="card-body" id="summary"></div>
+          </section>
+
+          <section class="card chart" aria-labelledby="chart-title">
+            <header class="card-head">
+              <h2 id="chart-title" class="card-title">Spending by category</h2>
+              <p class="card-desc">Top level, rolled up</p>
+            </header>
+            <div class="card-body">
+              <div id="donut" class="donut-wrap"></div>
+              <ol id="legend" class="legend"></ol>
+            </div>
           </section>
         </div>
       </div>
