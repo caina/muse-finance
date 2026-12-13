@@ -158,8 +158,9 @@ not invent a theme; use these values, which are the ones in
 ## The page
 
 One screen, the old app's shape on desktop: **the expense list is a
-full-height column on the left; to its right sit the totals, then the two
-charts and the monthly summary.** Top right is the money, bottom right is
+full-height column on the left; to its right sit the monthly summary and
+the two charts. There are no separate Income/Expenses/Net totals cards:
+they duplicated the Monthly summary and were removed 2026-12-13.** Top right is the money, bottom right is
 what it went on. Three chart cards, and no others: **Income vs spending**,
 **Spending by category**, **Monthly summary**. The phone shows every
 feature the desktop does, stacked in one scrolling column; nothing is
@@ -180,10 +181,9 @@ the feature set.
 
 ```
 +----------------+-----------------------------------------------+
-|                |  Income   |  Expenses  |   Net                |
-|                +--------------------------------+--------------+
-|   Expenses     |  Income vs spending            |  Monthly     |
-|   (list)       |                                |  summary     |
+|                |  Income vs spending            |  Monthly     |
+|   Expenses     |                                |  summary     |
+|   (list)       |                                |              |
 |                +--------------------------------+--------------+
 |                |  Spending by category (both columns)          |
 +----------------+-----------------------------------------------+
@@ -200,9 +200,7 @@ the feature set.
   outline. The list scrolls inside its card; the page does not grow
   with it.
 - **Right, the main area:**
-  - **Top: three totals cards** — Income in green, Expenses in red, Net
-    signed and coloured by its sign with the surplus/deficit badge.
-  - **Below them, two columns, roughly 1.7 to 1:**
+  - **Two columns, roughly 1.7 to 1:**
     - **Income vs spending** sits in row one of the wider column;
     - **Monthly summary** sits in row one of the narrower column, the same
       height as the bar chart beside it;
@@ -233,18 +231,21 @@ the feature set.
     It is a bar chart: vertical bars growing from a shared baseline. Not a
     line, area, stacked or cumulative chart, not a sparkline, and not a
     list of numbers.
-  - **Monthly summary**: Income in green, Expenses in red, a hairline, then
-    Net result signed and coloured by its sign. Below it the savings rate
+  - **Monthly summary** (the single home of the month's totals; no
+    separate totals cards anywhere): Income in green with its origin list
+    beneath it (source left, green +amount right, largest first),
+    Expenses in red, a hairline, then Net result signed and coloured by
+    its sign with the surplus/deficit badge. Below it the savings rate
     (`net / income`, one decimal) with a progress bar and the caption
     "Share of income kept" or "Spending exceeded income".
 
 ### Phone
 
 Every desktop feature, one column, page scrolls vertically. Order: header
-context line and month selector; the three totals stacked (Income with its
-origin list, Expenses, Net); **Spending by category** donut with legend
-beneath it and the same tap-to-drill behaviour; **Income vs spending**
-bars; **Monthly summary**; then the **Transactions** list grouped by day
+context line and month selector; **Monthly summary** first (Income with
+origin list, Expenses, Net, savings rate); **Spending by category** donut
+with legend beneath it and the same tap-to-drill behaviour; **Income vs
+spending** bars; then the **Transactions** list grouped by day
 with day totals, icon chips, category over merchant, grouped yellow
 Investments rows and violet-outlined Uncategorized rows, no Add button.
 Thumb-sized controls (tap targets at least 44 px), no hover, no sideways
@@ -281,5 +282,6 @@ money, reports library, sharing, export, savings rate, account balance.
 - Desktop shows the expense list and Monthly summary left, and Spending by
   category with Income vs spending on the right.
 - A 360 px phone shows every desktop feature stacked in one column:
-  totals with income origin, donut with drilldown, bars, monthly summary
-  and the transactions list, with no horizontal scroll.
+  monthly summary with income origin first, donut with drilldown, bars
+  and the transactions list, with no horizontal scroll. No separate
+  Income/Expenses/Net totals cards on either layout.
