@@ -165,11 +165,12 @@ breakpoint at 900 px decides which.
 ```
 +----------------+-----------------------------------------------+
 |                |  Income   |  Expenses  |   Net                |
-|   Expenses     +--------------------------------+--------------+
-|   (list)       |  Income vs spending            |  Monthly     |
-|                +--------------------------------+  summary     |
-|                |  Spending by category          |              |
-+----------------+--------------------------------+--------------+
+|                +--------------------------------+--------------+
+|   Expenses     |  Income vs spending            |  Monthly     |
+|   (list)       |                                |  summary     |
+|                +--------------------------------+--------------+
+|                |  Spending by category (both columns)          |
++----------------+-----------------------------------------------+
 ```
 
 - **Left, 18 to 22 rem: the expense list, full height.** One line per split:
@@ -180,10 +181,12 @@ breakpoint at 900 px decides which.
   - **Top: three totals cards** — Income in green, Expenses in red, Net
     signed and coloured by its sign with the surplus/deficit badge.
   - **Below them, two columns, roughly 1.7 to 1:**
-    - the wider one holds **Income vs spending** in row one, then
-      **Spending by category** in row two;
-    - the narrower one holds **Monthly summary** in row one only, the same
-      height as the bar chart beside it; the cell under it stays empty.
+    - **Income vs spending** sits in row one of the wider column;
+    - **Monthly summary** sits in row one of the narrower column, the same
+      height as the bar chart beside it;
+    - **Spending by category** spans both columns in row two, so it ends on
+      the same right edge as the summary. Inside it the donut is on the
+      left and the ranked legend on the right.
   - **Spending by category**: top 6 slices plus "Other", the month's
     spending in the centre, a ranked legend (swatch, name, amount, share).
     Tapping a slice highlights its legend row; no drilldown in v1.
