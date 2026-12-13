@@ -209,8 +209,9 @@ the feature set.
     - **Spending by category** spans both columns in row two, so it ends on
       the same right edge as the summary. Inside it the donut is on the
       left and the ranked legend on the right.
-  - **Spending by category**: top 6 slices plus "Other", the month's
-    spending in the centre, a ranked legend (swatch, name, amount, share).
+  - **Spending by category**: every category gets a slice, no "Other"
+    roll-up, the month's spending in the centre, a ranked legend
+    (swatch, name, amount, share).
     Tapping a slice or its legend row **opens that category inside the
     card**: the donut re-slices into the category's children
     (`categories[].children`), a breadcrumb row appears — a back control,
@@ -219,10 +220,10 @@ the feature set.
     every transaction of the month inside the category is listed beneath,
     oldest first, amount on the right. Back restores the top-level donut.
     Negative children only in donut and legend, same rule as the top
-    level; top 6 plus "Other" applies the same way. Changing month resets
-    to the top level. The phone donut card behaves identically. "Other"
-    is a roll-up of several categories, so it does not open; neither does
-    a category with no children or a single child identical to itself.
+    level; every child is shown, no roll-up. Changing month resets to
+    the top level. The phone donut card behaves identically. A category
+    with no children or a single child identical to itself does not
+    open.
   - **Income vs spending: a vertical grouped bar chart.** One group per
     month, the last six ending at the selected month. Two vertical bars per
     group: income in violet `#8b5cf6`, spending in rose `#f43f5e`, about
