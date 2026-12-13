@@ -200,6 +200,33 @@ this in chat from the ledger today; in-Space it is deterministic rules.
 
 Data: already present. No pipeline change.
 
+### P7. "Is that a lot?" context panel
+
+The question behind the trend: a category total looks wrong ("did we
+really spend that much on groceries?") and the answer is composition
+plus context, not another chart. Tapping a category total opens a
+panel that decomposes the month and benchmarks it:
+
+- **Merchant composition**: top merchants with totals and trip counts
+  ("5 big weekly shops at the main supermarket = 70% of the month,
+  12 top-up trips elsewhere = 20%"). Synthetic example shape; the
+  point is concentration, not the figures.
+- **Largest transactions**: the month's biggest trips listed with
+  dates, so duplicates are visibly absent and outliers stand out.
+- **Range context**: this month against the trailing 6/12-month range
+  ("highest in 6 months, ~25% above last month, usual range
+  €510–665" shape), median as the baseline, not the mean.
+- **Unit context**: per day, and optionally per household member, so
+  a monthly total becomes a daily rate that can be judged.
+- **Verdict sentence**: one line combining the above ("five weekly
+  family shops plus top-ups; expensive month, not an error").
+
+Data: merchant composition and largest transactions derive from
+`expenses[]` client-side today (merchant, date, amount, root category);
+range/median from `categories[]` history already in the Space.
+Per-person needs a household-size setting, owner-supplied, never
+inferred. Mobile: panel stacks under the trend card.
+
 ## Recommended MVP order
 
 1. **P1 trend card** — the core ask, zero pipeline work, works for fuel
@@ -212,6 +239,8 @@ Data: already present. No pipeline change.
 6. **P5 fuel decomposition** — highest insight, gated on receipt
    coverage; start collecting fuel receipts now so history exists when
    the card is built.
+7. **P7 context panel** — cheap once P1/P4 exist; it reuses their
+   baselines and merchant grouping to answer "is that a lot?".
 
 Each step is independently shippable; P1–P3 and P6 are Space-only
 rebuilds against data already pushed.
