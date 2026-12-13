@@ -161,8 +161,10 @@ One screen, the old app's shape on desktop: **the expense list is a
 full-height column on the left; to its right sit the totals, then the two
 charts and the monthly summary.** Top right is the money, bottom right is
 what it went on. Three chart cards, and no others: **Income vs spending**,
-**Spending by category**, **Monthly summary**. The phone is deliberately smaller: totals and donut only. One
-breakpoint at 900 px decides which.
+**Spending by category**, **Monthly summary**. The phone shows every
+feature the desktop does, stacked in one scrolling column; nothing is
+desktop-only. One breakpoint at 900 px decides the arrangement, never
+the feature set.
 
 ### Top, both layouts
 
@@ -187,10 +189,16 @@ breakpoint at 900 px decides which.
 +----------------+-----------------------------------------------+
 ```
 
-- **Left, 18 to 22 rem: the expense list, full height.** One line per split:
-  short date (`04 Mar`), merchant with the top-level category underneath,
-  amount on the right. The card header shows the count. The list scrolls
-  inside its card; the page does not grow with it.
+- **Left, 18 to 22 rem: the Transactions list, full height.** Card title
+  "Transactions", subtitle with the movement count, no Add button. Rows
+  grouped by day: bold date left, day total muted right. Each row has a
+  circular dark icon chip, the category name in white semibold, the
+  merchant muted underneath, and the amount right in red (green with a
+  plus for discount/refund lines). Investments are grouped into one row
+  per day in yellow/amber — "Investments", purchase count underneath,
+  yellow total, chevron-down. Uncategorized rows are wrapped in a violet
+  outline. The list scrolls inside its card; the page does not grow
+  with it.
 - **Right, the main area:**
   - **Top: three totals cards** — Income in green, Expenses in red, Net
     signed and coloured by its sign with the surplus/deficit badge.
@@ -231,10 +239,15 @@ breakpoint at 900 px decides which.
 
 ### Phone
 
-Totals and the donut, nothing else. **The expense list, the Monthly summary
-and the bar chart are not rendered on a narrow viewport at all** — they are
-desktop-only, not hidden behind a scroll. Thumb-sized controls, no hover, no
-sideways scroll.
+Every desktop feature, one column, page scrolls vertically. Order: header
+context line and month selector; the three totals stacked (Income with its
+origin list, Expenses, Net); **Spending by category** donut with legend
+beneath it and the same tap-to-drill behaviour; **Income vs spending**
+bars; **Monthly summary**; then the **Transactions** list grouped by day
+with day totals, icon chips, category over merchant, grouped yellow
+Investments rows and violet-outlined Uncategorized rows, no Add button.
+Thumb-sized controls (tap targets at least 44 px), no hover, no sideways
+scroll, safe-area insets respected.
 
 ### Empty states
 
@@ -266,5 +279,6 @@ money, reports library, sharing, export, savings rate, account balance.
   month's Out.
 - Desktop shows the expense list and Monthly summary left, and Spending by
   category with Income vs spending on the right.
-- A 360 px phone shows the totals and the donut only: no expense list, no
-  monthly summary, no bar chart, no horizontal scroll.
+- A 360 px phone shows every desktop feature stacked in one column:
+  totals with income origin, donut with drilldown, bars, monthly summary
+  and the transactions list, with no horizontal scroll.
