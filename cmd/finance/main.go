@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/caina/muse-finance/internal/bank"
+	"github.com/caina/muse-finance/internal/dedupe"
 	"github.com/caina/muse-finance/internal/duckdb"
 	"github.com/caina/muse-finance/internal/export"
 	"github.com/caina/muse-finance/internal/push"
@@ -49,6 +50,8 @@ func main() {
 		err = runReceipt(os.Args[2:])
 	case "bank":
 		err = runBank(os.Args[2:])
+	case "dedupe":
+		err = runDedupe(os.Args[2:])
 	case "help", "-h", "--help":
 		usage()
 		return
@@ -73,6 +76,7 @@ func usage() {
   finance chunks [-file dist/read-model.json] [-out dist/push] [-months-per-chunk 6]
   finance receipt -file receipt.json -db <duckdb file> [-apply]
   finance bank -file statement.csv -db <duckdb file> [-apply]
+  finance dedupe -db <duckdb file> [-apply]
 `)
 }
 
@@ -323,6 +327,61 @@ func runBank(args []string) error {
 		fmt.Printf("  imported %d, duplicates %d\n", report.Imported, report.Duplicates)
 	}
 
+	return nil
+}
+
+// runDedupe finds double entries — overlapping exports and imports from
+// tooling that described the same booking differently — and, with -apply,
+// removes them, recording each removal in duplicate_removal. A dry run is
+// the default and prints counts, rules and counterparties, never amounts.
+func runDedupe(args []string) error {
+	fs := flag.NewFlagSet("dedupe", flag.ContinueOnError)
+	db := fs.String("db", "", "DuckDB ledger to clean")
+	apply := fs.Bool("apply", false, "remove the duplicates (default is a dry run)")
+
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *db == "" {
+		return errors.New("-db is required")
+	}
+
+	txns, err := dedupe.Load(*db)
+	if err != nil {
+		return err
+	}
+	groups := dedupe.FindGroups(txns)
+
+	removable := 0
+	byRule := map[string]int{}
+	byCounterparty := map[string]int{}
+	for _, group := range groups {
+		removable += len(group.Removed)
+		byRule[group.Rule] += len(group.Removed)
+		byCounterparty[group.Keeper.Counterparty] += len(group.Removed)
+	}
+
+	fmt.Printf("%d transactions, %d duplicate groups, %d rows removable\n",
+		len(txns), len(groups), removable)
+	for rule, n := range byRule {
+		fmt.Printf("  %s: %d\n", rule, n)
+	}
+	for counterparty, n := range byCounterparty {
+		fmt.Printf("  %s: %d\n", counterparty, n)
+	}
+
+	if !*apply {
+		if removable > 0 {
+			fmt.Println("  dry run: nothing removed; pass -apply to clean up")
+		}
+		return nil
+	}
+
+	removed, err := dedupe.Apply(*db, groups)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("  removed %d duplicate rows, recorded in duplicate_removal\n", removed)
 	return nil
 }
 

@@ -324,9 +324,11 @@ func RedactIBAN(text string) string {
 }
 
 // NormaliseText reduces a description to the part that identifies one
-// transaction: upper case, SEPA reference values dropped, whitespace collapsed.
+// transaction: upper case, SEPA reference values dropped, IBAN/ISIN-shaped
+// tokens masked (so a description stored before masking existed normalises
+// to the same text as its masked twin), whitespace collapsed.
 func NormaliseText(text string) string {
-	normalised := reference.ReplaceAllString(text, "$1")
+	normalised := reference.ReplaceAllString(RedactIBAN(text), "$1")
 	return strings.Join(strings.Fields(strings.ToUpper(normalised)), " ")
 }
 

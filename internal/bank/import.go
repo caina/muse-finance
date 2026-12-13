@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 
 	"github.com/caina/muse-finance/internal/duckdb"
@@ -69,6 +70,28 @@ func Import(dbPath string, content []byte, fileName string, apply bool) (Report,
 		return report, nil
 	}
 
+	// A booking whose SEPA end-to-end reference, date and amount already
+	// exist on this account is a duplicate even when its description
+	// changed between exports (masked ISINs, reworded purpose text) and
+	// the dedup key therefore differs. Date and amount are part of the
+	// match because some creditors reuse the reference every month.
+	// Drop those rows before they can double-enter.
+	if found {
+		known, err := knownEREFs(dbPath, accountID)
+		if err != nil {
+			return report, err
+		}
+		kept := parsed.Rows[:0]
+		for _, row := range parsed.Rows {
+			if ref := erefOf(row.Description); ref != "" && known[erefKey(ref, row.BookedOn, row.AmountCents)] {
+				report.Duplicates++
+				continue
+			}
+			kept = append(kept, row)
+		}
+		parsed.Rows = kept
+	}
+
 	if !apply {
 		return report, nil
 	}
@@ -116,7 +139,7 @@ func Import(dbPath string, content []byte, fileName string, apply bool) (Report,
 		return report, err
 	}
 	report.Imported = inserted
-	report.Duplicates = len(parsed.Rows) - inserted
+	report.Duplicates += len(parsed.Rows) - inserted
 
 	return report, nil
 }
@@ -251,6 +274,45 @@ func countStatement(dbPath, statementID string) (int, error) {
 		return 0, errors.New("import: could not count the inserted rows")
 	}
 	return rows[0].N, nil
+}
+
+var erefPattern = regexp.MustCompile(`\bEREF:\s*([^\s]+)`)
+
+func erefOf(description string) string {
+	match := erefPattern.FindStringSubmatch(description)
+	if match == nil {
+		return ""
+	}
+	return match[1]
+}
+
+func erefKey(ref, bookedOn string, amountCents int64) string {
+	return ref + "\x1f" + bookedOn + "\x1f" + fmt.Sprint(amountCents)
+}
+
+// knownEREFs returns every SEPA end-to-end reference already stored for the
+// account, keyed with its date and amount.
+func knownEREFs(dbPath, accountID string) (map[string]bool, error) {
+	var rows []struct {
+		Description string `json:"description"`
+		BookedOn    string `json:"bookedOn"`
+		AmountCents int64  `json:"amountCents"`
+	}
+	query := fmt.Sprintf(
+		`SELECT raw_description AS description,
+			strftime(booked_on, '%%Y-%%m-%%d') AS "bookedOn",
+			amount_cents AS "amountCents" FROM txn
+		 WHERE account_id = '%s' AND raw_description LIKE '%%EREF:%%'`, accountID)
+	if err := duckdb.Query(dbPath, query, &rows); err != nil {
+		return nil, err
+	}
+	known := map[string]bool{}
+	for _, row := range rows {
+		if ref := erefOf(row.Description); ref != "" {
+			known[erefKey(ref, row.BookedOn, row.AmountCents)] = true
+		}
+	}
+	return known, nil
 }
 
 func quote(value string) string {
