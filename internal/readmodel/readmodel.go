@@ -89,6 +89,9 @@ type Subcategory struct {
 
 // Expense is one line of the month's expense list, the column beside the donut.
 type Expense struct {
+	// TxnID groups splits of one transaction; the overview list renders
+	// one row per transaction with the total, not one row per item.
+	TxnID    string `json:"txnId,omitempty"`
 	Date     string `json:"date"`
 	Merchant string `json:"merchant"`
 	Category string `json:"category"`
@@ -143,6 +146,7 @@ type IncomeRow struct {
 
 type ExpenseRow struct {
 	Month        string `json:"month"`
+	TxnID        string `json:"txnId"`
 	Date         string `json:"date"`
 	Merchant     string `json:"merchant"`
 	Category     string `json:"category"`
@@ -230,6 +234,7 @@ func Assemble(meta Source, months []MonthRow, cats []CategoryRow, expenses []Exp
 			path = strings.Split(e.CategoryPath, "\x1f")
 		}
 		lines[e.Month] = append(lines[e.Month], Expense{
+			TxnID:        e.TxnID,
 			Date:         e.Date,
 			Merchant:     e.Merchant,
 			Category:     e.Category,

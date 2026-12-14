@@ -198,7 +198,11 @@ the feature set.
   per day in yellow/amber — "Investments", purchase count underneath,
   yellow total, chevron-down. Uncategorized rows are wrapped in a violet
   outline. The list scrolls inside its card; the page does not grow
-  with it.
+  with it. **One row per transaction, never per item**: expense rows
+  carry `txnId`; splits of one transaction (a receipt's products)
+  collapse into a single row with the transaction total, root category
+  and merchant. Item-level detail belongs to the category drilldown,
+  not this overview.
 - **Right, the main area:**
   - **Two columns, roughly 1.7 to 1:**
     - **Income vs spending** sits in row one of the wider column;
