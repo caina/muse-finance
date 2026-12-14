@@ -97,10 +97,16 @@ Two entry points, both run by Muse on its machine against the private ledger.
   go run ./cmd/finance receipt -file receipt.json -db ~/money.duckdb -apply   # merge
   ```
 
-  A receipt never creates a transaction: it splits one that exists, and the
-  printed total must equal the transaction amount to the cent. It refuses a
-  re-import when the transaction is already categorised (`-replace` overrides)
-  and adds the `origin` column when the ledger predates it.
+  Receipts are receipt-first (owner's rule, 2026-12-14): a receipt splits
+  the bank transaction when it exists — printed total equal to the cent —
+  and otherwise creates a provisional transaction on the
+  `Receipts (provisional)` account with the item split. The later bank
+  import drops its duplicate row (same amount, booking within receipt
+  date −1..+5 days, same place) and confirms the receipt transaction;
+  ambiguous matches drop nothing. Re-importing the same receipt is
+  recognised by its `receipt:` dedup key. It refuses to overwrite a
+  categorised transaction without `-replace` and adds the `origin` column
+  when the ledger predates it. See `docs/receipt-import.md`.
 
 The ledger itself moves between machines as the `.duckdb` file — stop the app,
 copy it, upload it to the private Drive folder. It is never exported to CSV or

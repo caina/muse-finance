@@ -35,7 +35,11 @@
             {
               "slug": "groceries",
               "name": "Groceries",
-              "cents": -10800
+              "cents": -10800,
+              "children": [
+                { "slug": "groceries", "name": "Groceries", "cents": -9000 },
+                { "slug": "beer", "name": "Beer", "cents": -1800 }
+              ]
             },
             {
               "slug": "bakery",

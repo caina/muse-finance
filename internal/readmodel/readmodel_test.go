@@ -78,6 +78,21 @@ func TestValidateRejects(t *testing.T) {
 			m.Months[0].Categories[0].Children = []Subcategory{{Slug: "groceries", Name: "", Cents: -400}}
 		}},
 		{"empty name", func(m *Model) { m.Months[0].Categories[0].Name = "" }},
+		{"nested children sum mismatch", func(m *Model) {
+			m.Months[0].Categories[0].Children = []Subcategory{{
+				Slug: "groceries", Name: "Groceries", Cents: -400,
+				Children: []Subcategory{{Slug: "beer", Name: "Beer", Cents: -399}},
+			}}
+		}},
+		{"nested duplicate slug", func(m *Model) {
+			m.Months[0].Categories[0].Children = []Subcategory{{
+				Slug: "groceries", Name: "Groceries", Cents: -400,
+				Children: []Subcategory{
+					{Slug: "beer", Name: "Beer", Cents: -200},
+					{Slug: "beer", Name: "Beer again", Cents: -200},
+				},
+			}}
+		}},
 		{"expense date format", func(m *Model) { m.Months[0].Expenses[0].Date = "05.01.2026" }},
 		{"expense date outside month", func(m *Model) { m.Months[0].Expenses[0].Date = "2026-02-01" }},
 		{"expense zero", func(m *Model) { m.Months[0].Expenses[0].AmountCents = 0 }},
@@ -105,8 +120,8 @@ func TestAssembleSortsAndRollsUp(t *testing.T) {
 		{Month: "2026-01", InCents: 100, OutCents: -40, NetCents: 60},
 	}
 	categories := []CategoryRow{
-		{Month: "2026-01", Slug: "fun", Name: "Fun", ChildSlug: "fun", ChildName: "Fun", Cents: -10},
-		{Month: "2026-01", Slug: "food", Name: "Food", ChildSlug: "groceries", ChildName: "Groceries", Cents: -30},
+		{Month: "2026-01", Slug: "fun", Name: "Fun", PathSlugs: "fun", PathNames: "Fun", Cents: -10},
+		{Month: "2026-01", Slug: "food", Name: "Food", PathSlugs: "food\x1fgroceries", PathNames: "Food\x1fGroceries", Cents: -30},
 	}
 
 	expenses := []ExpenseRow{
@@ -141,11 +156,11 @@ func TestAssembleGroupsChildrenUnderParent(t *testing.T) {
 	meta := validModel().Source
 	months := []MonthRow{{Month: "2026-01", InCents: 0, OutCents: -100, NetCents: -100}}
 	categories := []CategoryRow{
-		{Month: "2026-01", Slug: "transport", Name: "Transport", ChildSlug: "parking", ChildName: "Parking", Cents: -20},
-		{Month: "2026-01", Slug: "transport", Name: "Transport", ChildSlug: "fuel", ChildName: "Fuel", Cents: -50},
-		// Categorised directly at the top level: child row carries the
-		// parent slug/name so children still sum to the parent.
-		{Month: "2026-01", Slug: "transport", Name: "Transport", ChildSlug: "transport", ChildName: "Transport", Cents: -30},
+		{Month: "2026-01", Slug: "transport", Name: "Transport", PathSlugs: "transport\x1fparking", PathNames: "Transport\x1fParking", Cents: -20},
+		{Month: "2026-01", Slug: "transport", Name: "Transport", PathSlugs: "transport\x1ffuel", PathNames: "Transport\x1fFuel", Cents: -50},
+		// Categorised directly at the top level: Assemble adds the
+		// self-child so children still sum to the parent.
+		{Month: "2026-01", Slug: "transport", Name: "Transport", PathSlugs: "transport", PathNames: "Transport", Cents: -30},
 	}
 	expenses := []ExpenseRow{
 		{Month: "2026-01", Date: "2026-01-05", Merchant: "Shop", Category: "transport", AmountCents: -100},
@@ -206,5 +221,51 @@ func TestFixtureIsValid(t *testing.T) {
 	}
 	if len(model.Months) != 3 {
 		t.Fatalf("fixture has %d months, want 3", len(model.Months))
+	}
+}
+
+func TestAssembleBuildsNestedTreeWithSelfChildren(t *testing.T) {
+	meta := validModel().Source
+	months := []MonthRow{{Month: "2026-01", InCents: 0, OutCents: -1000, NetCents: -1000}}
+	// food-drink > groceries > beer, plus direct spending at groceries
+	// and at the root: every level must still sum to its parent.
+	categories := []CategoryRow{
+		{Month: "2026-01", Slug: "food-drink", Name: "Food & Drink",
+			PathSlugs: "food-drink\x1fgroceries\x1fbeer", PathNames: "Food & Drink\x1fGroceries\x1fBeer", Cents: -600},
+		{Month: "2026-01", Slug: "food-drink", Name: "Food & Drink",
+			PathSlugs: "food-drink\x1fgroceries", PathNames: "Food & Drink\x1fGroceries", Cents: -300},
+		{Month: "2026-01", Slug: "food-drink", Name: "Food & Drink",
+			PathSlugs: "food-drink", PathNames: "Food & Drink", Cents: -100},
+	}
+	expenses := []ExpenseRow{
+		{Month: "2026-01", Date: "2026-01-05", Merchant: "Shop", Category: "food-drink", AmountCents: -1000},
+	}
+	model := Assemble(meta, months, categories, expenses, nil)
+	if err := Validate(model); err != nil {
+		t.Fatalf("assembled nested model rejected: %v", err)
+	}
+
+	root := model.Months[0].Categories[0]
+	if root.Cents != -1000 || len(root.Children) != 2 {
+		t.Fatalf("root %+v", root)
+	}
+	var groceries *Subcategory
+	for i := range root.Children {
+		if root.Children[i].Slug == "groceries" {
+			groceries = &root.Children[i]
+		}
+		if root.Children[i].Slug == "food-drink" && root.Children[i].Cents != -100 {
+			t.Fatalf("root self-child %+v, want -100", root.Children[i])
+		}
+	}
+	if groceries == nil || groceries.Cents != -900 || len(groceries.Children) != 2 {
+		t.Fatalf("groceries %+v", groceries)
+	}
+	seen := map[string]int64{}
+	for _, child := range groceries.Children {
+		seen[child.Slug] = child.Cents
+	}
+	if seen["beer"] != -600 || seen["groceries"] != -300 {
+		t.Fatalf("groceries children %+v, want beer -600 and self-child -300", groceries.Children)
 	}
 }

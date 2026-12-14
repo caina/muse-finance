@@ -10,6 +10,7 @@
 package main
 
 import (
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -330,9 +331,11 @@ func runBank(args []string) error {
 		if report.NewAccount {
 			extra = ", would create the account"
 		}
-		fmt.Printf("  dry run: nothing written%s; pass -apply to import\n", extra)
+		fmt.Printf("  dry run: nothing written%s; %d duplicates (%d already held as receipt transactions); pass -apply to import\n",
+			extra, report.Duplicates, report.ReceiptDuplicates)
 	default:
-		fmt.Printf("  imported %d, duplicates %d\n", report.Imported, report.Duplicates)
+		fmt.Printf("  imported %d, duplicates %d (%d already held as receipt transactions, now confirmed)\n",
+			report.Imported, report.Duplicates, report.ReceiptDuplicates)
 	}
 
 	return nil
@@ -393,9 +396,11 @@ func runDedupe(args []string) error {
 	return nil
 }
 
-// runReceipt validates an extracted receipt and, with -apply, merges it into
-// the bank transaction it belongs to. Without -apply it is a dry run: what
-// would be replaced, and with how many lines.
+// runReceipt validates an extracted receipt and, with -apply, writes it.
+// Receipt-first: if the bank transaction already exists the receipt splits
+// it; if it does not, the receipt creates a provisional transaction with
+// the item split, and the later bank import drops its duplicate row and
+// confirms this one. Without -apply it is a dry run.
 func runReceipt(args []string) error {
 	fs := flag.NewFlagSet("receipt", flag.ContinueOnError)
 	file := fs.String("file", "", "receipt document from the extraction")
@@ -420,32 +425,78 @@ func runReceipt(args []string) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", *file, err)
 	}
+	lines := receipt.Lines(doc)
 
-	txn, err := resolveTransaction(*db, doc)
+	// The same receipt again: recognised by its dedup key, never doubled.
+	if doc.TxnID == "" {
+		existing, err := findReceiptTxn(*db, receipt.DedupKey(doc))
+		if err != nil {
+			return err
+		}
+		if existing != nil && !*replace {
+			fmt.Printf("receipt %s %s, %d lines\n  already exists as transaction %s on %s; nothing written\n",
+				doc.Origin, doc.Store, len(lines), existing.ID, existing.BookedOn)
+			return nil
+		}
+		if existing != nil {
+			return applyMerge(*db, doc, lines, *existing, *apply, true)
+		}
+	}
+
+	txn, found, err := resolveTransaction(*db, doc)
 	if err != nil {
 		return err
 	}
-	if txn.AmountCents != -doc.TotalCents {
-		return fmt.Errorf("receipt total %d does not match transaction %s amount %d",
-			doc.TotalCents, txn.ID, txn.AmountCents)
+	if found {
+		if txn.AmountCents != -doc.TotalCents {
+			return fmt.Errorf("receipt total %d does not match transaction %s amount %d",
+				doc.TotalCents, txn.ID, txn.AmountCents)
+		}
+		return applyMerge(*db, doc, lines, txn, *apply, *replace)
 	}
 
-	lines := receipt.Lines(doc)
+	// No bank transaction yet: create the provisional receipt transaction.
+	fmt.Printf("receipt %s %s, %d lines\n  no bank transaction yet\n", doc.Origin, doc.Store, len(lines))
+	if !*apply {
+		fmt.Println("  dry run: would create a provisional receipt transaction; pass -apply to write it")
+		return nil
+	}
+	if err := checkCategories(*db, lines); err != nil {
+		return err
+	}
+	if err := ensureOriginColumn(*db); err != nil {
+		return err
+	}
+	accountID, err := receiptsAccountID(*db)
+	if err != nil {
+		return err
+	}
+	txnID := newUUID()
+	script := receipt.CreateScript(doc, accountID, newUUID(), txnID, lines)
+	if err := duckdb.Exec(*db, script); err != nil {
+		return err
+	}
+	fmt.Printf("  applied: provisional transaction %s created; the bank import will confirm it\n", txnID)
+	return nil
+}
+
+// applyMerge splits an existing transaction with the receipt's lines.
+func applyMerge(dbPath string, doc receipt.Document, lines []receipt.Line, txn resolvedTxn, apply, replace bool) error {
 	fmt.Printf("receipt %s %s, %d lines\n  transaction %s on %s\n",
 		doc.Origin, doc.Store, len(lines), txn.ID, txn.BookedOn)
 
-	if !*apply {
+	if !apply {
 		fmt.Println("  dry run: nothing written; pass -apply to split")
 		return nil
 	}
 
-	if !*replace {
+	if !replace {
 		var rows []struct {
 			N int `json:"n"`
 		}
 		query := fmt.Sprintf(`SELECT count(*) AS n FROM expense
 			WHERE txn_id = '%s' AND category_id IS NOT NULL`, txn.ID)
-		if err := duckdb.Query(*db, query, &rows); err != nil {
+		if err := duckdb.Query(dbPath, query, &rows); err != nil {
 			return err
 		}
 		if len(rows) > 0 && rows[0].N > 0 {
@@ -453,16 +504,82 @@ func runReceipt(args []string) error {
 		}
 	}
 
-	if err := ensureOriginColumn(*db); err != nil {
+	if err := checkCategories(dbPath, lines); err != nil {
 		return err
 	}
-	if err := duckdb.Exec(*db, receipt.MergeScript(txn.ID, doc.Origin, lines)); err != nil {
+	if err := ensureOriginColumn(dbPath); err != nil {
+		return err
+	}
+	if err := duckdb.Exec(dbPath, receipt.MergeScript(txn.ID, doc.Origin, lines)); err != nil {
 		return err
 	}
 
 	fmt.Printf("  applied: %d expense rows now split %s\n", len(lines), txn.ID)
-
 	return nil
+}
+
+// checkCategories refuses category slugs the ledger does not know, instead
+// of silently writing uncategorised lines.
+func checkCategories(dbPath string, lines []receipt.Line) error {
+	slugs := receipt.SortedCategories(lines)
+	if len(slugs) == 0 {
+		return nil
+	}
+	quoted := make([]string, len(slugs))
+	for i, slug := range slugs {
+		quoted[i] = "'" + slug + "'"
+	}
+	var rows []struct {
+		Slug string `json:"slug"`
+	}
+	query := fmt.Sprintf(`SELECT slug FROM category WHERE slug IN (%s)`, strings.Join(quoted, ", "))
+	if err := duckdb.Query(dbPath, query, &rows); err != nil {
+		return err
+	}
+	known := map[string]bool{}
+	for _, row := range rows {
+		known[row.Slug] = true
+	}
+	var missing []string
+	for _, slug := range slugs {
+		if !known[slug] {
+			missing = append(missing, slug)
+		}
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("unknown category slugs: %s", strings.Join(missing, ", "))
+	}
+	return nil
+}
+
+func findReceiptTxn(dbPath, dedupKey string) (*resolvedTxn, error) {
+	var txns []resolvedTxn
+	query := fmt.Sprintf(`SELECT id, strftime(booked_on, '%%Y-%%m-%%d') AS "bookedOn",
+		amount_cents AS "amountCents" FROM txn WHERE dedup_key = '%s'`, dedupKey)
+	if err := duckdb.Query(dbPath, query, &txns); err != nil {
+		return nil, err
+	}
+	if len(txns) == 0 {
+		return nil, nil
+	}
+	return &txns[0], nil
+}
+
+// receiptsAccountID finds the provisional receipts account, or returns a
+// fresh id the create script inserts.
+func receiptsAccountID(dbPath string) (string, error) {
+	var rows []struct {
+		ID string `json:"id"`
+	}
+	query := fmt.Sprintf(`SELECT id FROM account WHERE kind = 'receipts' AND name = '%s'`,
+		receipt.ProvisionalAccountName)
+	if err := duckdb.Query(dbPath, query, &rows); err != nil {
+		return "", err
+	}
+	if len(rows) > 0 {
+		return rows[0].ID, nil
+	}
+	return newUUID(), nil
 }
 
 type resolvedTxn struct {
@@ -471,40 +588,78 @@ type resolvedTxn struct {
 	AmountCents int64  `json:"amountCents"`
 }
 
-// resolveTransaction finds the one transaction a receipt belongs to. Zero or
-// several candidates is an error: a receipt never guesses.
-func resolveTransaction(dbPath string, doc receipt.Document) (resolvedTxn, error) {
-	var txns []resolvedTxn
+// resolveTransaction finds the bank transaction a receipt belongs to.
+// found=false means none exists yet and the receipt creates a provisional
+// transaction. Several candidates is an error: a receipt never guesses.
+// An explicit txnId that does not exist is also an error. With an explicit
+// match block the old rule applies (amount, date within two days); without
+// one, the receipt's own date/total plus a place match against the
+// counterparty/description identifies the bank row, booking within
+// receipt date -1..+5 days — the same rule the bank importer uses.
+func resolveTransaction(dbPath string, doc receipt.Document) (resolvedTxn, bool, error) {
+	type candidate struct {
+		resolvedTxn
+		Counterparty string `json:"counterparty"`
+		Description  string `json:"description"`
+	}
+	var txns []candidate
+	columns := `id, strftime(booked_on, '%Y-%m-%d') AS "bookedOn",
+		amount_cents AS "amountCents",
+		coalesce(raw_counterparty, '') AS counterparty,
+		coalesce(raw_description, '') AS description`
 
-	if doc.TxnID != "" {
-		query := fmt.Sprintf(`SELECT id, strftime(booked_on, '%%Y-%%m-%%d') AS "bookedOn",
-			amount_cents AS "amountCents" FROM txn WHERE id = '%s'`, doc.TxnID)
+	switch {
+	case doc.TxnID != "":
+		query := fmt.Sprintf(`SELECT %s FROM txn WHERE id = '%s'`, columns, doc.TxnID)
 		if err := duckdb.Query(dbPath, query, &txns); err != nil {
-			return resolvedTxn{}, err
+			return resolvedTxn{}, false, err
 		}
-	} else {
-		query := fmt.Sprintf(`SELECT id, strftime(booked_on, '%%Y-%%m-%%d') AS "bookedOn",
-			amount_cents AS "amountCents" FROM txn
+		if len(txns) == 0 {
+			return resolvedTxn{}, false, fmt.Errorf("transaction %s does not exist", doc.TxnID)
+		}
+		return txns[0].resolvedTxn, true, nil
+
+	case doc.Match != nil:
+		query := fmt.Sprintf(`SELECT %s FROM txn
 			WHERE amount_cents = %d
 			  AND booked_on BETWEEN CAST('%s' AS DATE) - INTERVAL 2 DAY
 			                    AND CAST('%s' AS DATE) + INTERVAL 2 DAY
-			ORDER BY booked_on`, doc.Match.AmountCents, doc.Match.Date, doc.Match.Date)
+			  AND dedup_key NOT LIKE 'receipt:%%'
+			ORDER BY booked_on`, columns, doc.Match.AmountCents, doc.Match.Date, doc.Match.Date)
 		if err := duckdb.Query(dbPath, query, &txns); err != nil {
-			return resolvedTxn{}, err
+			return resolvedTxn{}, false, err
 		}
+
+	default:
+		query := fmt.Sprintf(`SELECT %s FROM txn
+			WHERE amount_cents = %d
+			  AND booked_on BETWEEN CAST('%s' AS DATE) - INTERVAL 1 DAY
+			                    AND CAST('%s' AS DATE) + INTERVAL 5 DAY
+			  AND dedup_key NOT LIKE 'receipt:%%'
+			ORDER BY booked_on`, columns, -doc.TotalCents, doc.Date, doc.Date)
+		if err := duckdb.Query(dbPath, query, &txns); err != nil {
+			return resolvedTxn{}, false, err
+		}
+		var placed []candidate
+		for _, txn := range txns {
+			if bank.PlaceMatches(doc.Store, txn.Counterparty+" "+txn.Description) {
+				placed = append(placed, txn)
+			}
+		}
+		txns = placed
 	}
 
 	switch len(txns) {
 	case 0:
-		return resolvedTxn{}, errors.New("no transaction matches this receipt")
+		return resolvedTxn{}, false, nil
 	case 1:
-		return txns[0], nil
+		return txns[0].resolvedTxn, true, nil
 	default:
 		ids := make([]string, len(txns))
 		for i, txn := range txns {
 			ids[i] = txn.ID
 		}
-		return resolvedTxn{}, fmt.Errorf("%d transactions match this receipt, name one with txnId: %s",
+		return resolvedTxn{}, false, fmt.Errorf("%d transactions match this receipt, name one with txnId: %s",
 			len(txns), strings.Join(ids, ", "))
 	}
 }
@@ -553,6 +708,16 @@ func guardOutputPath(path string) error {
 
 	return fmt.Errorf("refusing to write %s inside the repository: "+
 		"financial data never enters git; use dist/ or a path outside the checkout", rel)
+}
+
+func newUUID() string {
+	var raw [16]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		panic(err)
+	}
+	raw[6] = (raw[6] & 0x0f) | 0x40
+	raw[8] = (raw[8] & 0x3f) | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", raw[0:4], raw[4:6], raw[6:8], raw[8:10], raw[10:16])
 }
 
 func gitShort() string {

@@ -76,6 +76,7 @@ not by rebuilding the app.
 | `categories[].children` | child breakdown for the donut drilldown; always present, may be empty when no breakdown was supplied. |
 | `children[].slug` / `children[].name` | child category id and display name. Never empty; unique within the parent. |
 | `children[].cents` | integer cents; children sum exactly to the parent `cents`. |
+| `children[].children` | optional, recursive: the same shape one level deeper (groceries inside food-drink breaking into beer, dairy, …). Omitted on a leaf. The sum rule holds at every level. |
 | `expenses[].date` | `YYYY-MM-DD`, inside `month`. |
 | `expenses[].merchant` | canonical merchant, else the statement name, else the counterparty. Never empty. |
 | `expenses[].category` | top-level slug. Never empty. |
@@ -95,17 +96,18 @@ section changes first.
 - **Net** is `inCents + outCents`. The view shows it as the month's verdict:
   positive is a surplus, negative is a deficit. It is stored, not derived in
   the browser, so the number on screen is the number the pipeline checked.
-- **Categories** are rolled up to the root of the tree: one row per
-  (month, root category). The tree is deeper than two levels in places
-  (food-drink > groceries > sweets), so the rollup walks ancestors
-  recursively: the parent is the ancestor with no parent, and `children`
-  are the level-1 categories directly under it, with deeper levels
-  aggregated into their level-1 ancestor. Children sum exactly to the
-  parent. Spending categorised directly at the root (or uncategorised)
-  appears as a child row carrying the root slug and name, so the sum
-  always holds. The donut shows roots; clicking one drills into its
-  children. `expenses[].category` and `income[].category` are root slugs
-  by the same walk.
+- **Categories** carry the whole tree. The top level is the roots; each
+  node's `children` are the categories directly under it, recursively, so
+  the drilldown can walk food-drink → groceries → beer and see what share
+  each level takes of its parent. Every node's `cents` includes its whole
+  subtree, and children sum exactly to the parent at every level: spending
+  categorised directly at a node that also has children appears as a
+  self-child carrying the node's slug and name. A root with no children
+  still gets that self-child, so `children` is always present at the top
+  level; a leaf subcategory omits `children`. The donut shows roots;
+  clicking one drills into its children, and clicking a child with its
+  own children drills further. `expenses[].category` and
+  `income[].category` are root slugs.
 - **Expenses** are one row per expense split, so a receipt split three ways
   is three lines. They are the list beside the donut, not a second
   aggregation: `sum(expenses[].amountCents)` equals `outCents` for the
@@ -132,9 +134,9 @@ budgets, contexts, tags, pagination beyond a month.
 - the document parses with **integer** money (a float fails to unmarshal);
 - months are ascending, unique, and parse as `YYYY-MM`;
 - `netCents == inCents + outCents` for every month;
-- every category has a non-empty slug and name; every child has a
-  non-empty slug and name, unique within its parent, and a non-empty
-  `children` array sums exactly to the parent `cents`;
+- every category has a non-empty slug and name; recursively, every child
+  has a non-empty slug and name, unique within its parent, and a non-empty
+  `children` array sums exactly to the parent `cents` at every level;
 - for every month, `sum(categories.cents) == outCents`;
 - every expense has a `YYYY-MM-DD` date inside its month, a non-empty
   merchant and category, and a non-zero amount;

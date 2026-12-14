@@ -27,6 +27,10 @@ type Report struct {
 	AlreadyImported bool
 	Imported        int
 	Duplicates      int
+	// ReceiptDuplicates counts bank rows dropped because a provisional
+	// receipt transaction already holds the purchase. It is included in
+	// Duplicates.
+	ReceiptDuplicates int
 }
 
 // Import parses one statement file and, when apply is false, only reports what
@@ -69,6 +73,20 @@ func Import(dbPath string, content []byte, fileName string, apply bool) (Report,
 		report.AlreadyImported = true
 		return report, nil
 	}
+
+	// Receipt-first: a bank row that duplicates a provisional receipt
+	// transaction (same amount, booking within receipt date -1..+5 days,
+	// same place) is dropped and the receipt transaction is confirmed.
+	// Ambiguous matches drop nothing. This runs in dry runs too, so the
+	// report says what would happen without writing.
+	receipts, err := loadProvisionalReceipts(dbPath)
+	if err != nil {
+		return report, err
+	}
+	var receiptMatches []receiptMatch
+	parsed.Rows, receiptMatches = matchReceiptDuplicates(parsed.Rows, receipts)
+	report.ReceiptDuplicates = len(receiptMatches)
+	report.Duplicates += len(receiptMatches)
 
 	// A booking whose SEPA end-to-end reference, date and amount already
 	// exist on this account is a duplicate even when its description
@@ -132,6 +150,9 @@ func Import(dbPath string, content []byte, fileName string, apply bool) (Report,
 	script := importScript(dbPath, temp, parsed, accountID, statementID, fileName, report.FileHash, from, to)
 	if err := duckdb.Exec(dbPath, script); err != nil {
 		return report, err
+	}
+	if err := confirmReceipts(dbPath, receiptMatches); err != nil {
+		return report, fmt.Errorf("bank rows imported but confirming receipt transactions failed: %w", err)
 	}
 
 	inserted, err := countStatement(dbPath, statementID)
