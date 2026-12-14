@@ -14,6 +14,7 @@ WITH RECURSIVE tree AS (
     JOIN tree t ON c.parent_id = t.id
 )
 SELECT strftime(t.booked_on, '%Y-%m') AS month,
+       CAST(t.id AS VARCHAR) AS "txnId",
        strftime(t.booked_on, '%Y-%m-%d') AS date,
        coalesce(m.canonical_name, m.name, t.raw_counterparty, t.raw_description) AS merchant,
        coalesce(tree.root_slug, 'uncategorized') AS category,
