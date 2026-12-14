@@ -53,7 +53,7 @@ func TestValidateRejects(t *testing.T) {
 		{"store", func(d *Document) { d.Store = "" }},
 		{"origin", func(d *Document) { d.Origin = "rewe" }},
 		{"negative total", func(d *Document) { d.TotalCents = -1254 }},
-		{"no target", func(d *Document) { d.TxnID = ""; d.Match = nil }},
+		{"bad default category", func(d *Document) { d.Category = "Food/Groceries" }},
 		{"bad uuid", func(d *Document) { d.TxnID = "not-a-uuid" }},
 		{"bad match date", func(d *Document) { d.TxnID = ""; d.Match = &Match{Date: "x", AmountCents: -1254} }},
 		{"match amount sign", func(d *Document) { d.TxnID = ""; d.Match = &Match{Date: "2026-03-04", AmountCents: 1254} }},
@@ -149,5 +149,78 @@ func TestFixtureIsValid(t *testing.T) {
 	}
 	if len(doc.Items) != 3 || doc.TotalCents != 1254 {
 		t.Fatalf("fixture = %+v", doc)
+	}
+}
+
+func TestValidateAcceptsReceiptFirstDocument(t *testing.T) {
+	// No txnId, no match: the receipt creates a provisional transaction.
+	doc := validDoc()
+	doc.TxnID = ""
+	doc.Origin = "amazon"
+	doc.Category = "groceries"
+	if err := Validate(doc); err != nil {
+		t.Fatalf("receipt-first document rejected: %v", err)
+	}
+}
+
+func TestLinesDefaultCategoryForDiscountsAndDeposits(t *testing.T) {
+	doc := validDoc()
+	doc.Category = "groceries"
+	doc.Discounts = []Entry{{Name: "Rabatt", AmountCents: -11}}
+	doc.Deposits = []Entry{{Name: "Pfand", AmountCents: 15}}
+	doc.TotalCents = 1258
+
+	lines := Lines(doc)
+	if lines[3].Category != "groceries" || lines[4].Category != "groceries" {
+		t.Fatalf("discount/deposit lines not default-categorised: %+v", lines[3:])
+	}
+	if lines[1].Category != "" {
+		t.Fatalf("item without category gained one: %+v", lines[1])
+	}
+}
+
+func TestDedupKeyIsStableAndReceiptPrefixed(t *testing.T) {
+	doc := validDoc()
+	doc.ReceiptNumber = "4711"
+	key := DedupKey(doc)
+	if key != DedupKey(doc) {
+		t.Fatal("dedup key not stable for the same receipt")
+	}
+	if len(key) != len("receipt:")+64 || key[:8] != "receipt:" {
+		t.Fatalf("dedup key %q, want receipt:<sha256>", key)
+	}
+	other := doc
+	other.ReceiptNumber = "4712"
+	if DedupKey(other) == key {
+		t.Fatal("different receipt numbers share a dedup key")
+	}
+}
+
+func TestCreateScriptBuildsProvisionalTransaction(t *testing.T) {
+	doc := validDoc()
+	doc.TxnID = ""
+	doc.ReceiptNumber = "4711"
+	script := CreateScript(doc,
+		"11111111-1111-4111-8111-111111111111",
+		"22222222-2222-4222-8222-222222222222",
+		"33333333-3333-4333-8333-333333333333",
+		Lines(doc))
+
+	for _, want := range []string{
+		"INSERT INTO account",
+		"'Receipts (provisional)', 'receipts'",
+		"INSERT INTO statement",
+		"'receipt', CAST('2026-03-04' AS DATE)",
+		"INSERT INTO txn",
+		"-1254",
+		"'PENNY MARKT'",
+		`"confirmed":false`,
+		"'" + DedupKey(doc) + "'",
+		"INSERT INTO expense",
+		"COMMIT;",
+	} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("create script missing %q:\n%s", want, script)
+		}
 	}
 }

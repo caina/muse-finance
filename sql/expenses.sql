@@ -5,11 +5,11 @@
 -- (food-drink > groceries > sweets), so a recursive walk finds the
 -- ancestor with no parent instead of assuming one parent hop.
 WITH RECURSIVE tree AS (
-    SELECT id, slug AS root_slug, 0 AS depth
+    SELECT id, slug AS root_slug, slug AS path, 0 AS depth
     FROM category
     WHERE parent_id IS NULL
     UNION ALL
-    SELECT c.id, t.root_slug, t.depth + 1
+    SELECT c.id, t.root_slug, t.path || chr(31) || c.slug, t.depth + 1
     FROM category c
     JOIN tree t ON c.parent_id = t.id
 )
@@ -17,6 +17,7 @@ SELECT strftime(t.booked_on, '%Y-%m') AS month,
        strftime(t.booked_on, '%Y-%m-%d') AS date,
        coalesce(m.canonical_name, m.name, t.raw_counterparty, t.raw_description) AS merchant,
        coalesce(tree.root_slug, 'uncategorized') AS category,
+       coalesce(tree.path, 'uncategorized') AS "categoryPath",
        e.amount_cents AS "amountCents"
 FROM expense e
 JOIN txn t ON t.id = e.txn_id

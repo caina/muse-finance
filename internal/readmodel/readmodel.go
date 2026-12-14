@@ -10,6 +10,7 @@ import (
 	"io"
 	"regexp"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -73,19 +74,29 @@ type Category struct {
 }
 
 // Subcategory is one child slice inside a Category, shown when the donut
-// drills into its parent.
+// drills into its parent. Children recurses: groceries inside food-drink
+// can itself break into beer, dairy, sweets, so the drilldown can walk
+// the whole category tree. Children is omitted on a leaf. At every level
+// the children sum exactly to the parent; spending categorised directly
+// at a parent that also has children appears as a self-child carrying the
+// parent slug/name.
 type Subcategory struct {
-	Slug  string `json:"slug"`
-	Name  string `json:"name"`
-	Cents int64  `json:"cents"`
+	Slug     string        `json:"slug"`
+	Name     string        `json:"name"`
+	Cents    int64         `json:"cents"`
+	Children []Subcategory `json:"children,omitempty"`
 }
 
 // Expense is one line of the month's expense list, the column beside the donut.
 type Expense struct {
-	Date        string `json:"date"`
-	Merchant    string `json:"merchant"`
-	Category    string `json:"category"`
-	AmountCents int64  `json:"amountCents"`
+	Date     string `json:"date"`
+	Merchant string `json:"merchant"`
+	Category string `json:"category"`
+	// CategoryPath is the full slug path root-first, e.g.
+	// ["food-drink", "groceries", "beer"], so drilldown transaction
+	// lists can filter at any depth.
+	CategoryPath []string `json:"categoryPath,omitempty"`
+	AmountCents  int64    `json:"amountCents"`
 }
 
 // Income is one line of the month's income origin list, drawn under the
@@ -108,15 +119,17 @@ type MonthRow struct {
 	NetCents int64  `json:"netCents"`
 }
 
-// CategoryRow is one (month, parent, child) group from categories.sql:
-// Slug/Name are the top-level parent, ChildSlug/ChildName where the money
-// sat, Cents the child's total. Assemble rolls children up into parents.
+// CategoryRow is one (month, category path) group from categories.sql:
+// Slug/Name are the top-level parent, PathSlugs/PathNames the full path
+// from the root down to the category the money sat in (unit-separator
+// joined, root first), Cents that node's direct total. Assemble builds
+// the recursive tree and rolls every node up into its ancestors.
 type CategoryRow struct {
 	Month     string `json:"month"`
 	Slug      string `json:"slug"`
 	Name      string `json:"name"`
-	ChildSlug string `json:"childSlug"`
-	ChildName string `json:"childName"`
+	PathSlugs string `json:"pathSlugs"`
+	PathNames string `json:"pathNames"`
 	Cents     int64  `json:"cents"`
 }
 
@@ -129,11 +142,12 @@ type IncomeRow struct {
 }
 
 type ExpenseRow struct {
-	Month       string `json:"month"`
-	Date        string `json:"date"`
-	Merchant    string `json:"merchant"`
-	Category    string `json:"category"`
-	AmountCents int64  `json:"amountCents"`
+	Month        string `json:"month"`
+	Date         string `json:"date"`
+	Merchant     string `json:"merchant"`
+	Category     string `json:"category"`
+	CategoryPath string `json:"categoryPath"`
+	AmountCents  int64  `json:"amountCents"`
 }
 
 // Decode reads one strict document: unknown fields are an error, because a
@@ -159,10 +173,10 @@ func Decode(r io.Reader) (Model, error) {
 // row, Validate will catch the sum mismatch.
 func Assemble(meta Source, months []MonthRow, cats []CategoryRow, expenses []ExpenseRow, income []IncomeRow) Model {
 	byMonth := make(map[string][]Category, len(months))
-	parentAt := make(map[string]int, len(cats))
+	rootAt := make(map[string]int, len(cats))
 	for _, c := range cats {
 		key := c.Month + "\x00" + c.Slug
-		at, seen := parentAt[key]
+		at, seen := rootAt[key]
 		if !seen {
 			byMonth[c.Month] = append(byMonth[c.Month], Category{
 				Slug:     c.Slug,
@@ -170,35 +184,57 @@ func Assemble(meta Source, months []MonthRow, cats []CategoryRow, expenses []Exp
 				Children: []Subcategory{},
 			})
 			at = len(byMonth[c.Month]) - 1
-			parentAt[key] = at
+			rootAt[key] = at
 		}
-		parent := &byMonth[c.Month][at]
-		parent.Cents += c.Cents
-		parent.Children = append(parent.Children, Subcategory{
-			Slug:  c.ChildSlug,
-			Name:  c.ChildName,
-			Cents: c.Cents,
-		})
+		root := &byMonth[c.Month][at]
+		root.Cents += c.Cents
+
+		// Walk the path below the root, creating nodes as needed. Every
+		// ancestor accumulates the row; the node the money sat in also
+		// records it as direct spending for the self-child rule.
+		slugs := strings.Split(c.PathSlugs, "\x1f")
+		names := strings.Split(c.PathNames, "\x1f")
+		children := &root.Children
+		for depth := 1; depth < len(slugs); depth++ {
+			name := slugs[depth]
+			if depth < len(names) {
+				name = names[depth]
+			}
+			at := -1
+			for i := range *children {
+				if (*children)[i].Slug == slugs[depth] {
+					at = i
+					break
+				}
+			}
+			if at < 0 {
+				*children = append(*children, Subcategory{Slug: slugs[depth], Name: name})
+				at = len(*children) - 1
+			}
+			node := &(*children)[at]
+			node.Cents += c.Cents
+			children = &node.Children
+		}
 	}
 	for month := range byMonth {
 		for i := range byMonth[month] {
-			children := byMonth[month][i].Children
-			sort.Slice(children, func(a, b int) bool {
-				if children[a].Cents != children[b].Cents {
-					return children[a].Cents < children[b].Cents
-				}
-				return children[a].Slug < children[b].Slug
-			})
+			root := &byMonth[month][i]
+			root.Children = finishChildren(root.Slug, root.Name, root.Cents, root.Children)
 		}
 	}
 
 	lines := make(map[string][]Expense, len(months))
 	for _, e := range expenses {
+		var path []string
+		if e.CategoryPath != "" {
+			path = strings.Split(e.CategoryPath, "\x1f")
+		}
 		lines[e.Month] = append(lines[e.Month], Expense{
-			Date:        e.Date,
-			Merchant:    e.Merchant,
-			Category:    e.Category,
-			AmountCents: e.AmountCents,
+			Date:         e.Date,
+			Merchant:     e.Merchant,
+			Category:     e.Category,
+			CategoryPath: path,
+			AmountCents:  e.AmountCents,
 		})
 	}
 
@@ -271,6 +307,34 @@ func Assemble(meta Source, months []MonthRow, cats []CategoryRow, expenses []Exp
 	return model
 }
 
+// finishChildren applies the self-child rule at one level and recurses:
+// when a node has children and also direct spending (its cents minus its
+// children's), the direct part becomes a self-child so children sum to
+// the parent. A childless root still gets its self-child, preserving the
+// always-present children array; a childless subcategory stays a leaf.
+func finishChildren(slug, name string, cents int64, children []Subcategory) []Subcategory {
+	for i := range children {
+		child := &children[i]
+		if len(child.Children) > 0 {
+			child.Children = finishChildren(child.Slug, child.Name, child.Cents, child.Children)
+		}
+	}
+	var childSum int64
+	for _, child := range children {
+		childSum += child.Cents
+	}
+	if direct := cents - childSum; direct != 0 || len(children) == 0 {
+		children = append(children, Subcategory{Slug: slug, Name: name, Cents: direct})
+	}
+	sort.Slice(children, func(a, b int) bool {
+		if children[a].Cents != children[b].Cents {
+			return children[a].Cents < children[b].Cents
+		}
+		return children[a].Slug < children[b].Slug
+	})
+	return children
+}
+
 // Validate is the gate every build and every verify passes through. The messages
 // name the field, because a failure here means the SQL and the contract drifted.
 func Validate(m Model) error {
@@ -329,21 +393,8 @@ func Validate(m Model) error {
 			slugs[category.Slug] = true
 			sum += category.Cents
 
-			childSlugs := make(map[string]bool, len(category.Children))
-			var childSum int64
-			for k, child := range category.Children {
-				if child.Slug == "" || child.Name == "" {
-					return fmt.Errorf("%s: categories[%d].children[%d] has an empty slug or name", month.Month, j, k)
-				}
-				if childSlugs[child.Slug] {
-					return fmt.Errorf("%s: category %q child %q appears twice", month.Month, category.Slug, child.Slug)
-				}
-				childSlugs[child.Slug] = true
-				childSum += child.Cents
-			}
-			if len(category.Children) > 0 && childSum != category.Cents {
-				return fmt.Errorf("%s: category %q children sum to %d, parent cents is %d",
-					month.Month, category.Slug, childSum, category.Cents)
+			if err := validateChildren(month.Month, category.Slug, category.Cents, category.Children); err != nil {
+				return err
 			}
 		}
 		if sum != month.OutCents {
@@ -388,5 +439,31 @@ func Validate(m Model) error {
 		}
 	}
 
+	return nil
+}
+
+// validateChildren checks one level of the category tree and recurses:
+// non-empty slug/name, unique slugs among siblings, and children summing
+// exactly to the parent whenever a breakdown is present.
+func validateChildren(month, parentSlug string, parentCents int64, children []Subcategory) error {
+	slugs := make(map[string]bool, len(children))
+	var sum int64
+	for i, child := range children {
+		if child.Slug == "" || child.Name == "" {
+			return fmt.Errorf("%s: category %q children[%d] has an empty slug or name", month, parentSlug, i)
+		}
+		if slugs[child.Slug] {
+			return fmt.Errorf("%s: category %q child %q appears twice", month, parentSlug, child.Slug)
+		}
+		slugs[child.Slug] = true
+		sum += child.Cents
+		if err := validateChildren(month, child.Slug, child.Cents, child.Children); err != nil {
+			return err
+		}
+	}
+	if len(children) > 0 && sum != parentCents {
+		return fmt.Errorf("%s: category %q children sum to %d, parent cents is %d",
+			month, parentSlug, sum, parentCents)
+	}
 	return nil
 }

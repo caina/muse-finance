@@ -218,10 +218,14 @@ the feature set.
     every transaction of the month inside the category is listed beneath,
     oldest first, amount on the right. Back restores the top-level donut.
     Negative children only in donut and legend, same rule as the top
-    level; every child is shown, no roll-up. Changing month resets to
-    the top level. The phone donut card behaves identically. A category
-    with no children or a single child identical to itself does not
-    open.
+    level; every child is shown, no roll-up. Drilldown is recursive:
+    children carry their own `children`, so food-drink opens into
+    groceries, and groceries opens again into beer/dairy/meat, with a
+    breadcrumb stack (All › Food & Drink › Groceries) and back stepping
+    up one level. Transaction list under the donut shows the deepest
+    open category's transactions. Changing month resets to the top
+    level. The phone donut card behaves identically. A category with
+    no children or a single child identical to itself does not open.
   - **Income vs spending: a vertical grouped bar chart.** One group per
     month, the last six ending at the selected month. Two vertical bars per
     group: income in violet `#8b5cf6`, spending in rose `#f43f5e`, about
