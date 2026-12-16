@@ -102,7 +102,9 @@ class Penny(Provider):
     DISCOVERY = "https://account.penny.de/realms/penny/.well-known/openid-configuration"
     API = os.environ.get("PENNY_API_BASE", "https://api.penny.de")
     def _endpoints(self):
-        s, b, _ = http("GET", self.DISCOVERY)
+        # The realm rejects urllib's default agent with 403; the app UA is read.
+        s, b, _ = http("GET", self.DISCOVERY,
+                       {"User-Agent": "PENNY-App/Android", "Accept": "application/json"})
         if s != 200: raise RuntimeError(f"PENNY OIDC discovery HTTP {s}")
         d = json.loads(b); return d["authorization_endpoint"], d["token_endpoint"]
     def authenticate(self):
