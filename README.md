@@ -30,6 +30,7 @@ a one-page Space renderer. The real ledger is not connected yet.
 | `sql/` | the SQL that produces the read model |
 | `prototype/` | local renderer that proves the read model and the UI; the real Space is built by Muse |
 | `fixtures/synthetic/` | invented data used by tests and the Space demo |
+| `receipts/` | PENNY and Kaufland receipt downloader (private data, mocked tests) |
 | `Makefile` | the local runner: preview, check, and the pipeline targets |
 | `scripts/` | privacy scan, hook installer |
 

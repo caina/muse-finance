@@ -125,6 +125,22 @@ are masked). Dry run by default; `-apply` removes the twins and records
 each removal in `duplicate_removal`. Run it after any overlapping import
 and check the dry run reports zero before trusting monthly totals.
 
+## Downloading receipts
+
+The owner's PENNY and Kaufland digital receipts come from `receipts/`, which
+logs in and downloads them into a private data directory:
+
+```sh
+./receipts/receipts.sh sync                 # both providers
+./receipts/receipts.sh sync --provider penny
+./receipts/receipts.sh list
+```
+
+Never commit anything under `receipts/data/` — receipts, tokens, the SQLite
+index and the CSV export are all financial data and are git-ignored. The
+tool's tests are mocked; never point them at a real account, and never put a
+token, password or code in chat or in this repository.
+
 ## Exporting to Google Drive
 
 Every import ends by putting the ledger in the owner's private Drive folder as

@@ -92,6 +92,25 @@ categorisation permanently beating model proposals. One open decision: an
 uncategorised remainder expense row so splits always sum exactly. See
 `docs/data-contracts.md` and `docs/review-questions.md`.
 
+## Receipt downloads (current work, 2026-12-15)
+
+A tool that downloads every PENNY and Kaufland digital receipt into a private
+data directory, so the pipeline has the source files without the owner
+collecting them one at a time.
+
+- `receipts/` — bash CLI with a Python stdlib helper: OAuth2/PKCE login,
+  SQLite index, dedupe on `(provider, external_receipt_id)`, atomic
+  downloads, SHA-256, CSV export.
+- Data stays in `receipts/data/` (git-ignored): PDFs for PENNY, structured
+  JSON for Kaufland, tokens at mode 0600 under `receipts/data/credentials/`.
+- Both are unofficial app-facing APIs and can change without notice.
+  Kaufland exposes no PDF endpoint, so its payload JSON is stored; a German
+  Kaufland account was unverified at build time, and the first sync is the
+  verification.
+- Acceptance: a sync downloads every receipt in the range; a second run
+  downloads nothing; a corrupt file is re-downloaded; one provider failing
+  does not block the other.
+
 ## Phases and acceptance criteria
 
 - **Phase 0, guardrails. Done.** Repository layout, `.gitignore`, privacy

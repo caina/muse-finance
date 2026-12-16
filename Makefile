@@ -11,7 +11,7 @@ BANK ?=
 APPLY ?=
 
 .DEFAULT_GOAL := preview
-.PHONY: preview help test check build read-model verify export chunks receipt bank hooks clean
+.PHONY: preview help test check build read-model verify export chunks receipt bank receipts hooks clean
 
 preview:
 	@echo "prototype: http://127.0.0.1:$(PORT)/prototype/   (Ctrl-C to stop)"
@@ -29,6 +29,7 @@ help:
 	  'make chunks          cut dist/read-model.json into Space payloads' \
 	  'make receipt         merge RECEIPT=<file> into DUCKDB (APPLY=1 to write)' \
 	  'make bank            import BANK=<statement.csv> (APPLY=1 to write)' \
+	  'make receipts        download the PENNY and Kaufland receipts' \
 	  'make hooks           install the privacy and identity git hooks' \
 	  'make clean           remove dist/' \
 	  '' \
@@ -66,6 +67,9 @@ receipt:
 bank:
 	@test -n "$(BANK)" || { echo "set BANK=statement.csv [APPLY=1]"; exit 1; }
 	go run ./cmd/finance bank -file "$(BANK)" -db "$(DUCKDB)" $(if $(APPLY),-apply)
+
+receipts:
+	./receipts/receipts.sh sync
 
 hooks:
 	./scripts/install-hooks.sh
