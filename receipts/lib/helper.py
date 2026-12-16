@@ -355,6 +355,12 @@ def main(argv=None):
     sub.add_parser("status")
     dl = sub.add_parser("download"); dl.add_argument("--provider", required=True, choices=list(PROVIDERS)); dl.add_argument("--id", required=True)
     a = p.parse_args(argv); cmd = a.cmd or "sync"
+    # A bare "receipts.sh" has no sub-parser, so the shared flags do not exist
+    # on the namespace yet. Default them before anything reads them.
+    for name, default in (("provider", None), ("frm", None), ("to", None),
+                          ("incremental", False), ("format", "csv"), ("out", None)):
+        if not hasattr(a, name):
+            setattr(a, name, default)
     DATA.mkdir(parents=True, exist_ok=True)
     lock = open(DATA / ".sync.lock", "w")
     try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
