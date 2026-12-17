@@ -3,16 +3,25 @@
 -- separately. Columns are documented in docs/data-contracts.md.
 --
 -- Transfers are excluded, because this is a spending export. The split is
--- already rolled up to its top-level category, and the child stays visible in
--- `subcategory`, so the two-level taxonomy survives a spreadsheet.
+-- already rolled up to its top-level category; `subcategory` is the deepest
+-- node and `category_path` the full root-first path, so a tree of any depth
+-- (travel > food-drink > groceries > beer) survives a spreadsheet.
+WITH RECURSIVE tree AS (
+    SELECT id, slug AS root_slug, slug AS path, 0 AS depth
+    FROM category WHERE parent_id IS NULL
+    UNION ALL
+    SELECT c.id, t.root_slug, t.path || '>' || c.slug, t.depth + 1
+    FROM category c JOIN tree t ON c.parent_id = t.id
+)
 SELECT strftime(t.booked_on, '%Y-%m-%d') AS date,
        strftime(t.booked_on, '%Y-%m') AS month,
        a.name AS account,
        s.source AS origin,
        coalesce(m.canonical_name, m.name, t.raw_counterparty, '') AS merchant,
        t.raw_description AS description,
-       coalesce(parent.slug, c.slug, 'uncategorized') AS category,
-       CASE WHEN parent.slug IS NULL THEN '' ELSE c.slug END AS subcategory,
+       coalesce(tree.root_slug, 'uncategorized') AS category,
+       CASE WHEN tree.depth = 0 THEN '' ELSE c.slug END AS subcategory,
+       coalesce(tree.path, 'uncategorized') AS category_path,
        coalesce(pd.name, e.note, '') AS item,
        CASE WHEN e.quantity IS NULL THEN ''
             ELSE trim(trailing '.' from trim(trailing '0' from printf('%.3f', e.quantity))) END AS quantity,
@@ -28,7 +37,7 @@ JOIN txn t ON t.id = e.txn_id
 JOIN statement s ON s.id = t.statement_id
 JOIN account a ON a.id = t.account_id
 LEFT JOIN category c ON c.id = e.category_id
-LEFT JOIN category parent ON parent.id = c.parent_id
+LEFT JOIN tree ON tree.id = c.id
 LEFT JOIN merchant m ON m.id = e.merchant_id
 LEFT JOIN product pd ON pd.id = e.product_id
 WHERE coalesce(c.kind, '') <> 'transfer'
