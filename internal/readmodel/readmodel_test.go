@@ -269,3 +269,28 @@ func TestAssembleBuildsNestedTreeWithSelfChildren(t *testing.T) {
 		t.Fatalf("groceries children %+v, want beer -600 and self-child -300", groceries.Children)
 	}
 }
+
+// Arbitrary depth: travel > food-drink > groceries > beverages > beer
+// must validate and keep children summing at every level.
+func TestValidateDeepCategoryTree(t *testing.T) {
+	leaf := Subcategory{Slug: "beer", Name: "Beer", Cents: -600}
+	node := leaf
+	for _, n := range []struct{ slug, name string }{
+		{"beverages", "Beverages"}, {"groceries", "Groceries"},
+		{"food-drink", "Food & Drink"}, {"travel", "Travel"},
+	} {
+		node = Subcategory{Slug: n.slug, Name: n.name, Cents: -600, Children: []Subcategory{node}}
+	}
+	m := Model{SchemaVersion: 1, Kind: Kind, GeneratedAt: "2026-12-17T00:00:00Z",
+		Source:   Source{Generation: 1, ManifestSha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+		Currency: "EUR",
+		Months: []Month{{Month: "2026-12", InCents: 0, OutCents: -600, NetCents: -600,
+			Categories: []Category{{Slug: node.Slug, Name: node.Name, Cents: node.Cents, Children: node.Children}},
+			Expenses: []Expense{{Date: "2026-12-17", Merchant: "Beach Bar", Category: "travel",
+				CategoryPath:  []string{"travel", "food-drink", "groceries", "beverages", "beer"},
+				CategoryNames: []string{"Travel", "Food & Drink", "Groceries", "Beverages", "Beer"},
+				AmountCents:   -600}}}}}
+	if err := m.Validate(); err != nil {
+		t.Fatalf("deep tree rejected: %v", err)
+	}
+}
