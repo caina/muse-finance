@@ -293,3 +293,15 @@ money, reports library, sharing, export, savings rate, account balance.
   monthly summary with income origin first, donut with drilldown, bars
   and the transactions list, with no horizontal scroll. No separate
   Income/Expenses/Net totals cards on either layout.
+
+
+## Transaction detail (2026-12-17)
+
+Tapping a transaction row opens its detail: merchant, date, total, and
+every split line with what was bought (`note`), quantity/unit/unit price
+when known, full category name path (e.g. Shopping › Household), origin
+(receipt/amazon/bank) and line amount. Overview rows for a single-item
+transaction show the item note and deepest category name instead of only
+the root category, so "Amazon / Shopping" becomes the product and
+"Shopping › Household". Detail is insight: show everything the read model
+carries, hide nothing behind hover.
