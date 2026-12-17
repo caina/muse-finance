@@ -99,7 +99,14 @@ type Expense struct {
 	// ["food-drink", "groceries", "beer"], so drilldown transaction
 	// lists can filter at any depth.
 	CategoryPath []string `json:"categoryPath,omitempty"`
-	AmountCents  int64    `json:"amountCents"`
+	// Detail fields for the transaction detail view: what was bought.
+	CategoryNames  []string `json:"categoryNames,omitempty"`
+	Note           string   `json:"note,omitempty"`
+	Quantity       string   `json:"quantity,omitempty"`
+	Unit           string   `json:"unit,omitempty"`
+	UnitPriceCents *int64   `json:"unitPriceCents,omitempty"`
+	Origin         string   `json:"origin,omitempty"`
+	AmountCents    int64    `json:"amountCents"`
 }
 
 // Income is one line of the month's income origin list, drawn under the
@@ -145,13 +152,19 @@ type IncomeRow struct {
 }
 
 type ExpenseRow struct {
-	Month        string `json:"month"`
-	TxnID        string `json:"txnId"`
-	Date         string `json:"date"`
-	Merchant     string `json:"merchant"`
-	Category     string `json:"category"`
-	CategoryPath string `json:"categoryPath"`
-	AmountCents  int64  `json:"amountCents"`
+	Month          string  `json:"month"`
+	TxnID          string  `json:"txnId"`
+	Date           string  `json:"date"`
+	Merchant       string  `json:"merchant"`
+	Category       string  `json:"category"`
+	CategoryPath   string  `json:"categoryPath"`
+	CategoryNames  string  `json:"categoryNames"`
+	Note           *string `json:"note"`
+	Quantity       *string `json:"quantity"`
+	Unit           *string `json:"unit"`
+	UnitPriceCents *int64  `json:"unitPriceCents"`
+	Origin         *string `json:"origin"`
+	AmountCents    int64   `json:"amountCents"`
 }
 
 // Decode reads one strict document: unknown fields are an error, because a
@@ -233,13 +246,21 @@ func Assemble(meta Source, months []MonthRow, cats []CategoryRow, expenses []Exp
 		if e.CategoryPath != "" {
 			path = strings.Split(e.CategoryPath, "\x1f")
 		}
+		var names []string
+		if e.CategoryNames != "" {
+			names = strings.Split(e.CategoryNames, "\x1f")
+		}
+		str := func(v *string) string {
+			if v == nil {
+				return ""
+			}
+			return *v
+		}
 		lines[e.Month] = append(lines[e.Month], Expense{
-			TxnID:        e.TxnID,
-			Date:         e.Date,
-			Merchant:     e.Merchant,
-			Category:     e.Category,
-			CategoryPath: path,
-			AmountCents:  e.AmountCents,
+			TxnID: e.TxnID, Date: e.Date, Merchant: e.Merchant, Category: e.Category,
+			CategoryPath: path, CategoryNames: names, Note: str(e.Note),
+			Quantity: str(e.Quantity), Unit: str(e.Unit), UnitPriceCents: e.UnitPriceCents,
+			Origin: str(e.Origin), AmountCents: e.AmountCents,
 		})
 	}
 
