@@ -290,7 +290,7 @@ func TestValidateDeepCategoryTree(t *testing.T) {
 				CategoryPath:  []string{"travel", "food-drink", "groceries", "beverages", "beer"},
 				CategoryNames: []string{"Travel", "Food & Drink", "Groceries", "Beverages", "Beer"},
 				AmountCents:   -600}}}}}
-	if err := m.Validate(); err != nil {
+	if err := Validate(m); err != nil {
 		t.Fatalf("deep tree rejected: %v", err)
 	}
 }
