@@ -10,10 +10,10 @@
   "currency": "EUR",
   "months": [
     {
-      "month": "2026-01",
+      "month": "2025-10",
       "inCents": 320000,
-      "outCents": -129800,
-      "netCents": 190200,
+      "outCents": -138360,
+      "netCents": 181640,
       "categories": [
         {
           "slug": "rent",
@@ -28,22 +28,15 @@
           ]
         },
         {
-          "slug": "food-drink",
-          "name": "Food & Drink",
-          "cents": -4500,
-          "children": [
-            {
-              "slug": "groceries",
-              "name": "Groceries",
-              "cents": -4500
-            }
-          ]
-        },
-        {
           "slug": "transport",
           "name": "Transport",
-          "cents": -2900,
+          "cents": -8060,
           "children": [
+            {
+              "slug": "fuel",
+              "name": "Fuel",
+              "cents": -5160
+            },
             {
               "slug": "public-transport",
               "name": "Public Transport",
@@ -52,240 +45,15 @@
           ]
         },
         {
-          "slug": "fun",
-          "name": "Fun",
-          "cents": -2400,
-          "children": [
-            {
-              "slug": "fun",
-              "name": "Fun",
-              "cents": -2400
-            }
-          ]
-        }
-      ],
-      "expenses": [
-        {
-          "txnId": "t13",
-          "date": "2026-01-06",
-          "merchant": "REWE",
-          "category": "food-drink",
-          "categoryPath": [
-            "food-drink",
-            "groceries"
-          ],
-          "categoryNames": [
-            "Food & Drink",
-            "Groceries"
-          ],
-          "amountCents": -4500
-        },
-        {
-          "txnId": "t14",
-          "date": "2026-01-10",
-          "merchant": "BVG",
-          "category": "transport",
-          "categoryPath": [
-            "transport",
-            "public-transport"
-          ],
-          "categoryNames": [
-            "Transport",
-            "Public Transport"
-          ],
-          "amountCents": -2900
-        },
-        {
-          "txnId": "t15",
-          "date": "2026-01-15",
-          "merchant": "Landlord",
-          "category": "rent",
-          "categoryPath": [
-            "rent"
-          ],
-          "categoryNames": [
-            "Rent"
-          ],
-          "amountCents": -120000
-        },
-        {
-          "txnId": "t17",
-          "date": "2026-01-25",
-          "merchant": "Cinema",
-          "category": "fun",
-          "categoryPath": [
-            "fun"
-          ],
-          "categoryNames": [
-            "Fun"
-          ],
-          "amountCents": -2400
-        }
-      ],
-      "income": [
-        {
-          "date": "2026-01-20",
-          "source": "Example Employer",
-          "category": "salary",
-          "amountCents": 320000
-        }
-      ]
-    },
-    {
-      "month": "2026-02",
-      "inCents": 320000,
-      "outCents": -129900,
-      "netCents": 190100,
-      "categories": [
-        {
-          "slug": "rent",
-          "name": "Rent",
-          "cents": -120000,
-          "children": [
-            {
-              "slug": "rent",
-              "name": "Rent",
-              "cents": -120000
-            }
-          ]
-        },
-        {
           "slug": "food-drink",
           "name": "Food & Drink",
-          "cents": -5200,
+          "cents": -7900,
           "children": [
             {
               "slug": "groceries",
               "name": "Groceries",
-              "cents": -5200
-            }
-          ]
-        },
-        {
-          "slug": "transport",
-          "name": "Transport",
-          "cents": -2900,
-          "children": [
-            {
-              "slug": "public-transport",
-              "name": "Public Transport",
-              "cents": -2900
-            }
-          ]
-        },
-        {
-          "slug": "fun",
-          "name": "Fun",
-          "cents": -1800,
-          "children": [
-            {
-              "slug": "fun",
-              "name": "Fun",
-              "cents": -1800
-            }
-          ]
-        }
-      ],
-      "expenses": [
-        {
-          "txnId": "t8",
-          "date": "2026-02-05",
-          "merchant": "REWE",
-          "category": "food-drink",
-          "categoryPath": [
-            "food-drink",
-            "groceries"
-          ],
-          "categoryNames": [
-            "Food & Drink",
-            "Groceries"
-          ],
-          "amountCents": -5200
-        },
-        {
-          "txnId": "t9",
-          "date": "2026-02-09",
-          "merchant": "BVG",
-          "category": "transport",
-          "categoryPath": [
-            "transport",
-            "public-transport"
-          ],
-          "categoryNames": [
-            "Transport",
-            "Public Transport"
-          ],
-          "amountCents": -2900
-        },
-        {
-          "txnId": "t10",
-          "date": "2026-02-12",
-          "merchant": "Landlord",
-          "category": "rent",
-          "categoryPath": [
-            "rent"
-          ],
-          "categoryNames": [
-            "Rent"
-          ],
-          "amountCents": -120000
-        },
-        {
-          "txnId": "t12",
-          "date": "2026-02-20",
-          "merchant": "Cinema",
-          "category": "fun",
-          "categoryPath": [
-            "fun"
-          ],
-          "categoryNames": [
-            "Fun"
-          ],
-          "amountCents": -1800
-        }
-      ],
-      "income": [
-        {
-          "date": "2026-02-15",
-          "source": "Example Employer",
-          "category": "salary",
-          "amountCents": 320000
-        }
-      ]
-    },
-    {
-      "month": "2026-03",
-      "inCents": 335000,
-      "outCents": -137700,
-      "netCents": 197300,
-      "categories": [
-        {
-          "slug": "rent",
-          "name": "Rent",
-          "cents": -120000,
-          "children": [
-            {
-              "slug": "rent",
-              "name": "Rent",
-              "cents": -120000
-            }
-          ]
-        },
-        {
-          "slug": "food-drink",
-          "name": "Food & Drink",
-          "cents": -11300,
-          "children": [
-            {
-              "slug": "groceries",
-              "name": "Groceries",
-              "cents": -11300,
+              "cents": -7900,
               "children": [
-                {
-                  "slug": "groceries",
-                  "name": "Groceries",
-                  "cents": -4900
-                },
                 {
                   "slug": "dairy",
                   "name": "Dairy",
@@ -295,20 +63,13 @@
                   "slug": "beer",
                   "name": "Beer",
                   "cents": -3000
+                },
+                {
+                  "slug": "groceries",
+                  "name": "Groceries",
+                  "cents": -1500
                 }
               ]
-            }
-          ]
-        },
-        {
-          "slug": "transport",
-          "name": "Transport",
-          "cents": -2900,
-          "children": [
-            {
-              "slug": "public-transport",
-              "name": "Public Transport",
-              "cents": -2900
             }
           ]
         },
@@ -323,24 +84,25 @@
               "cents": -2400
             }
           ]
-        },
-        {
-          "slug": "home",
-          "name": "Home",
-          "cents": -1100,
-          "children": [
-            {
-              "slug": "household",
-              "name": "Household",
-              "cents": -1100
-            }
-          ]
         }
       ],
       "expenses": [
         {
-          "txnId": "t1",
-          "date": "2026-03-04",
+          "txnId": "t0r",
+          "date": "2025-10-03",
+          "merchant": "Landlord",
+          "category": "rent",
+          "categoryPath": [
+            "rent"
+          ],
+          "categoryNames": [
+            "Rent"
+          ],
+          "amountCents": -120000
+        },
+        {
+          "txnId": "t0w",
+          "date": "2025-10-05",
           "merchant": "REWE",
           "category": "food-drink",
           "categoryPath": [
@@ -356,14 +118,14 @@
           "note": "MILK",
           "quantity": "2.000",
           "unit": "l",
-          "unitPriceCents": 170,
+          "unitPriceCents": 1700,
           "origin": "penny",
           "brand": "DairyCo",
           "amountCents": -3400
         },
         {
-          "txnId": "t1",
-          "date": "2026-03-04",
+          "txnId": "t0w",
+          "date": "2025-10-05",
           "merchant": "REWE",
           "category": "food-drink",
           "categoryPath": [
@@ -377,16 +139,16 @@
             "Beer"
           ],
           "note": "BEER",
-          "quantity": "0.750",
+          "quantity": "2.000",
           "unit": "l",
-          "unitPriceCents": 400,
+          "unitPriceCents": 1500,
           "origin": "penny",
           "brand": "BrewCo",
           "amountCents": -3000
         },
         {
-          "txnId": "t1",
-          "date": "2026-03-04",
+          "txnId": "t0w",
+          "date": "2025-10-05",
           "merchant": "REWE",
           "category": "food-drink",
           "categoryPath": [
@@ -401,8 +163,8 @@
           "amountCents": -2000
         },
         {
-          "txnId": "t1",
-          "date": "2026-03-04",
+          "txnId": "t0w",
+          "date": "2025-10-05",
           "merchant": "REWE",
           "category": "food-drink",
           "categoryPath": [
@@ -418,7 +180,1152 @@
           "amountCents": 500
         },
         {
-          "txnId": "t2",
+          "txnId": "t0b",
+          "date": "2025-10-08",
+          "merchant": "BVG",
+          "category": "transport",
+          "categoryPath": [
+            "transport",
+            "public-transport"
+          ],
+          "categoryNames": [
+            "Transport",
+            "Public Transport"
+          ],
+          "note": "MONTHLY PASS",
+          "amountCents": -2900
+        },
+        {
+          "txnId": "t0f",
+          "date": "2025-10-12",
+          "merchant": "TotalEnergies",
+          "category": "transport",
+          "categoryPath": [
+            "transport",
+            "fuel"
+          ],
+          "categoryNames": [
+            "Transport",
+            "Fuel"
+          ],
+          "note": "DIESEL",
+          "quantity": "30.000",
+          "unit": "l",
+          "unitPriceCents": 172,
+          "origin": "bank",
+          "amountCents": -5160
+        },
+        {
+          "txnId": "t0c",
+          "date": "2025-10-20",
+          "merchant": "Cinema",
+          "category": "fun",
+          "categoryPath": [
+            "fun"
+          ],
+          "categoryNames": [
+            "Fun"
+          ],
+          "amountCents": -2400
+        }
+      ],
+      "income": [
+        {
+          "date": "2025-10-10",
+          "source": "Example Employer",
+          "category": "salary",
+          "amountCents": 320000
+        }
+      ]
+    },
+    {
+      "month": "2025-11",
+      "inCents": 320000,
+      "outCents": -138188,
+      "netCents": 181812,
+      "categories": [
+        {
+          "slug": "rent",
+          "name": "Rent",
+          "cents": -120000,
+          "children": [
+            {
+              "slug": "rent",
+              "name": "Rent",
+              "cents": -120000
+            }
+          ]
+        },
+        {
+          "slug": "food-drink",
+          "name": "Food & Drink",
+          "cents": -7900,
+          "children": [
+            {
+              "slug": "groceries",
+              "name": "Groceries",
+              "cents": -7900,
+              "children": [
+                {
+                  "slug": "dairy",
+                  "name": "Dairy",
+                  "cents": -3400
+                },
+                {
+                  "slug": "beer",
+                  "name": "Beer",
+                  "cents": -3000
+                },
+                {
+                  "slug": "groceries",
+                  "name": "Groceries",
+                  "cents": -1500
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slug": "transport",
+          "name": "Transport",
+          "cents": -7888,
+          "children": [
+            {
+              "slug": "fuel",
+              "name": "Fuel",
+              "cents": -4988
+            },
+            {
+              "slug": "public-transport",
+              "name": "Public Transport",
+              "cents": -2900
+            }
+          ]
+        },
+        {
+          "slug": "fun",
+          "name": "Fun",
+          "cents": -2400,
+          "children": [
+            {
+              "slug": "fun",
+              "name": "Fun",
+              "cents": -2400
+            }
+          ]
+        }
+      ],
+      "expenses": [
+        {
+          "txnId": "t1r",
+          "date": "2025-11-03",
+          "merchant": "Landlord",
+          "category": "rent",
+          "categoryPath": [
+            "rent"
+          ],
+          "categoryNames": [
+            "Rent"
+          ],
+          "amountCents": -120000
+        },
+        {
+          "txnId": "t1w",
+          "date": "2025-11-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries",
+            "dairy"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries",
+            "Dairy"
+          ],
+          "note": "MILK",
+          "quantity": "2.000",
+          "unit": "l",
+          "unitPriceCents": 1700,
+          "origin": "penny",
+          "brand": "DairyCo",
+          "amountCents": -3400
+        },
+        {
+          "txnId": "t1w",
+          "date": "2025-11-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries",
+            "beer"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries",
+            "Beer"
+          ],
+          "note": "BEER",
+          "quantity": "2.000",
+          "unit": "l",
+          "unitPriceCents": 1500,
+          "origin": "penny",
+          "brand": "BrewCo",
+          "amountCents": -3000
+        },
+        {
+          "txnId": "t1w",
+          "date": "2025-11-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries"
+          ],
+          "note": "BREAD",
+          "amountCents": -2000
+        },
+        {
+          "txnId": "t1w",
+          "date": "2025-11-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries"
+          ],
+          "note": "RABATT",
+          "origin": "penny",
+          "amountCents": 500
+        },
+        {
+          "txnId": "t1b",
+          "date": "2025-11-08",
+          "merchant": "BVG",
+          "category": "transport",
+          "categoryPath": [
+            "transport",
+            "public-transport"
+          ],
+          "categoryNames": [
+            "Transport",
+            "Public Transport"
+          ],
+          "note": "MONTHLY PASS",
+          "amountCents": -2900
+        },
+        {
+          "txnId": "t1f",
+          "date": "2025-11-12",
+          "merchant": "JET",
+          "category": "transport",
+          "categoryPath": [
+            "transport",
+            "fuel"
+          ],
+          "categoryNames": [
+            "Transport",
+            "Fuel"
+          ],
+          "note": "DIESEL",
+          "quantity": "28.500",
+          "unit": "l",
+          "unitPriceCents": 175,
+          "origin": "bank",
+          "amountCents": -4988
+        },
+        {
+          "txnId": "t1c",
+          "date": "2025-11-20",
+          "merchant": "Cinema",
+          "category": "fun",
+          "categoryPath": [
+            "fun"
+          ],
+          "categoryNames": [
+            "Fun"
+          ],
+          "amountCents": -2400
+        }
+      ],
+      "income": [
+        {
+          "date": "2025-11-10",
+          "source": "Example Employer",
+          "category": "salary",
+          "amountCents": 320000
+        }
+      ]
+    },
+    {
+      "month": "2025-12",
+      "inCents": 320000,
+      "outCents": -138896,
+      "netCents": 181104,
+      "categories": [
+        {
+          "slug": "rent",
+          "name": "Rent",
+          "cents": -120000,
+          "children": [
+            {
+              "slug": "rent",
+              "name": "Rent",
+              "cents": -120000
+            }
+          ]
+        },
+        {
+          "slug": "transport",
+          "name": "Transport",
+          "cents": -8596,
+          "children": [
+            {
+              "slug": "fuel",
+              "name": "Fuel",
+              "cents": -5696
+            },
+            {
+              "slug": "public-transport",
+              "name": "Public Transport",
+              "cents": -2900
+            }
+          ]
+        },
+        {
+          "slug": "food-drink",
+          "name": "Food & Drink",
+          "cents": -7900,
+          "children": [
+            {
+              "slug": "groceries",
+              "name": "Groceries",
+              "cents": -7900,
+              "children": [
+                {
+                  "slug": "dairy",
+                  "name": "Dairy",
+                  "cents": -3400
+                },
+                {
+                  "slug": "beer",
+                  "name": "Beer",
+                  "cents": -3000
+                },
+                {
+                  "slug": "groceries",
+                  "name": "Groceries",
+                  "cents": -1500
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slug": "fun",
+          "name": "Fun",
+          "cents": -2400,
+          "children": [
+            {
+              "slug": "fun",
+              "name": "Fun",
+              "cents": -2400
+            }
+          ]
+        }
+      ],
+      "expenses": [
+        {
+          "txnId": "t2r",
+          "date": "2025-12-03",
+          "merchant": "Landlord",
+          "category": "rent",
+          "categoryPath": [
+            "rent"
+          ],
+          "categoryNames": [
+            "Rent"
+          ],
+          "amountCents": -120000
+        },
+        {
+          "txnId": "t2w",
+          "date": "2025-12-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries",
+            "dairy"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries",
+            "Dairy"
+          ],
+          "note": "MILK",
+          "quantity": "2.000",
+          "unit": "l",
+          "unitPriceCents": 1700,
+          "origin": "penny",
+          "brand": "DairyCo",
+          "amountCents": -3400
+        },
+        {
+          "txnId": "t2w",
+          "date": "2025-12-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries",
+            "beer"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries",
+            "Beer"
+          ],
+          "note": "BEER",
+          "quantity": "2.000",
+          "unit": "l",
+          "unitPriceCents": 1500,
+          "origin": "penny",
+          "brand": "BrewCo",
+          "amountCents": -3000
+        },
+        {
+          "txnId": "t2w",
+          "date": "2025-12-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries"
+          ],
+          "note": "BREAD",
+          "amountCents": -2000
+        },
+        {
+          "txnId": "t2w",
+          "date": "2025-12-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries"
+          ],
+          "note": "RABATT",
+          "origin": "penny",
+          "amountCents": 500
+        },
+        {
+          "txnId": "t2b",
+          "date": "2025-12-08",
+          "merchant": "BVG",
+          "category": "transport",
+          "categoryPath": [
+            "transport",
+            "public-transport"
+          ],
+          "categoryNames": [
+            "Transport",
+            "Public Transport"
+          ],
+          "note": "MONTHLY PASS",
+          "amountCents": -2900
+        },
+        {
+          "txnId": "t2f",
+          "date": "2025-12-12",
+          "merchant": "Aral",
+          "category": "transport",
+          "categoryPath": [
+            "transport",
+            "fuel"
+          ],
+          "categoryNames": [
+            "Transport",
+            "Fuel"
+          ],
+          "note": "DIESEL",
+          "quantity": "32.000",
+          "unit": "l",
+          "unitPriceCents": 178,
+          "origin": "bank",
+          "amountCents": -5696
+        },
+        {
+          "txnId": "t2c",
+          "date": "2025-12-20",
+          "merchant": "Cinema",
+          "category": "fun",
+          "categoryPath": [
+            "fun"
+          ],
+          "categoryNames": [
+            "Fun"
+          ],
+          "amountCents": -2400
+        }
+      ],
+      "income": [
+        {
+          "date": "2025-12-10",
+          "source": "Example Employer",
+          "category": "salary",
+          "amountCents": 320000
+        }
+      ]
+    },
+    {
+      "month": "2026-01",
+      "inCents": 320000,
+      "outCents": -139043,
+      "netCents": 180957,
+      "categories": [
+        {
+          "slug": "rent",
+          "name": "Rent",
+          "cents": -120000,
+          "children": [
+            {
+              "slug": "rent",
+              "name": "Rent",
+              "cents": -120000
+            }
+          ]
+        },
+        {
+          "slug": "transport",
+          "name": "Transport",
+          "cents": -8743,
+          "children": [
+            {
+              "slug": "fuel",
+              "name": "Fuel",
+              "cents": -5843
+            },
+            {
+              "slug": "public-transport",
+              "name": "Public Transport",
+              "cents": -2900
+            }
+          ]
+        },
+        {
+          "slug": "food-drink",
+          "name": "Food & Drink",
+          "cents": -7900,
+          "children": [
+            {
+              "slug": "groceries",
+              "name": "Groceries",
+              "cents": -7900,
+              "children": [
+                {
+                  "slug": "dairy",
+                  "name": "Dairy",
+                  "cents": -3400
+                },
+                {
+                  "slug": "beer",
+                  "name": "Beer",
+                  "cents": -3000
+                },
+                {
+                  "slug": "groceries",
+                  "name": "Groceries",
+                  "cents": -1500
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slug": "fun",
+          "name": "Fun",
+          "cents": -2400,
+          "children": [
+            {
+              "slug": "fun",
+              "name": "Fun",
+              "cents": -2400
+            }
+          ]
+        }
+      ],
+      "expenses": [
+        {
+          "txnId": "t3r",
+          "date": "2026-01-03",
+          "merchant": "Landlord",
+          "category": "rent",
+          "categoryPath": [
+            "rent"
+          ],
+          "categoryNames": [
+            "Rent"
+          ],
+          "amountCents": -120000
+        },
+        {
+          "txnId": "t3w",
+          "date": "2026-01-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries",
+            "dairy"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries",
+            "Dairy"
+          ],
+          "note": "MILK",
+          "quantity": "2.000",
+          "unit": "l",
+          "unitPriceCents": 1700,
+          "origin": "penny",
+          "brand": "DairyCo",
+          "amountCents": -3400
+        },
+        {
+          "txnId": "t3w",
+          "date": "2026-01-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries",
+            "beer"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries",
+            "Beer"
+          ],
+          "note": "BEER",
+          "quantity": "2.000",
+          "unit": "l",
+          "unitPriceCents": 1500,
+          "origin": "penny",
+          "brand": "BrewCo",
+          "amountCents": -3000
+        },
+        {
+          "txnId": "t3w",
+          "date": "2026-01-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries"
+          ],
+          "note": "BREAD",
+          "amountCents": -2000
+        },
+        {
+          "txnId": "t3w",
+          "date": "2026-01-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries"
+          ],
+          "note": "RABATT",
+          "origin": "penny",
+          "amountCents": 500
+        },
+        {
+          "txnId": "t3b",
+          "date": "2026-01-08",
+          "merchant": "BVG",
+          "category": "transport",
+          "categoryPath": [
+            "transport",
+            "public-transport"
+          ],
+          "categoryNames": [
+            "Transport",
+            "Public Transport"
+          ],
+          "note": "MONTHLY PASS",
+          "amountCents": -2900
+        },
+        {
+          "txnId": "t3f",
+          "date": "2026-01-12",
+          "merchant": "TotalEnergies",
+          "category": "transport",
+          "categoryPath": [
+            "transport",
+            "fuel"
+          ],
+          "categoryNames": [
+            "Transport",
+            "Fuel"
+          ],
+          "note": "DIESEL",
+          "quantity": "33.200",
+          "unit": "l",
+          "unitPriceCents": 176,
+          "origin": "bank",
+          "amountCents": -5843
+        },
+        {
+          "txnId": "t3c",
+          "date": "2026-01-20",
+          "merchant": "Cinema",
+          "category": "fun",
+          "categoryPath": [
+            "fun"
+          ],
+          "categoryNames": [
+            "Fun"
+          ],
+          "amountCents": -2400
+        }
+      ],
+      "income": [
+        {
+          "date": "2026-01-10",
+          "source": "Example Employer",
+          "category": "salary",
+          "amountCents": 320000
+        }
+      ]
+    },
+    {
+      "month": "2026-02",
+      "inCents": 320000,
+      "outCents": -138726,
+      "netCents": 181274,
+      "categories": [
+        {
+          "slug": "rent",
+          "name": "Rent",
+          "cents": -120000,
+          "children": [
+            {
+              "slug": "rent",
+              "name": "Rent",
+              "cents": -120000
+            }
+          ]
+        },
+        {
+          "slug": "transport",
+          "name": "Transport",
+          "cents": -8426,
+          "children": [
+            {
+              "slug": "fuel",
+              "name": "Fuel",
+              "cents": -5526
+            },
+            {
+              "slug": "public-transport",
+              "name": "Public Transport",
+              "cents": -2900
+            }
+          ]
+        },
+        {
+          "slug": "food-drink",
+          "name": "Food & Drink",
+          "cents": -7900,
+          "children": [
+            {
+              "slug": "groceries",
+              "name": "Groceries",
+              "cents": -7900,
+              "children": [
+                {
+                  "slug": "dairy",
+                  "name": "Dairy",
+                  "cents": -3400
+                },
+                {
+                  "slug": "beer",
+                  "name": "Beer",
+                  "cents": -3000
+                },
+                {
+                  "slug": "groceries",
+                  "name": "Groceries",
+                  "cents": -1500
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slug": "fun",
+          "name": "Fun",
+          "cents": -2400,
+          "children": [
+            {
+              "slug": "fun",
+              "name": "Fun",
+              "cents": -2400
+            }
+          ]
+        }
+      ],
+      "expenses": [
+        {
+          "txnId": "t4r",
+          "date": "2026-02-03",
+          "merchant": "Landlord",
+          "category": "rent",
+          "categoryPath": [
+            "rent"
+          ],
+          "categoryNames": [
+            "Rent"
+          ],
+          "amountCents": -120000
+        },
+        {
+          "txnId": "t4w",
+          "date": "2026-02-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries",
+            "dairy"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries",
+            "Dairy"
+          ],
+          "note": "MILK",
+          "quantity": "2.000",
+          "unit": "l",
+          "unitPriceCents": 1700,
+          "origin": "penny",
+          "brand": "DairyCo",
+          "amountCents": -3400
+        },
+        {
+          "txnId": "t4w",
+          "date": "2026-02-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries",
+            "beer"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries",
+            "Beer"
+          ],
+          "note": "BEER",
+          "quantity": "2.000",
+          "unit": "l",
+          "unitPriceCents": 1500,
+          "origin": "penny",
+          "brand": "BrewCo",
+          "amountCents": -3000
+        },
+        {
+          "txnId": "t4w",
+          "date": "2026-02-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries"
+          ],
+          "note": "BREAD",
+          "amountCents": -2000
+        },
+        {
+          "txnId": "t4w",
+          "date": "2026-02-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries"
+          ],
+          "note": "RABATT",
+          "origin": "penny",
+          "amountCents": 500
+        },
+        {
+          "txnId": "t4b",
+          "date": "2026-02-08",
+          "merchant": "BVG",
+          "category": "transport",
+          "categoryPath": [
+            "transport",
+            "public-transport"
+          ],
+          "categoryNames": [
+            "Transport",
+            "Public Transport"
+          ],
+          "note": "MONTHLY PASS",
+          "amountCents": -2900
+        },
+        {
+          "txnId": "t4f",
+          "date": "2026-02-12",
+          "merchant": "JET",
+          "category": "transport",
+          "categoryPath": [
+            "transport",
+            "fuel"
+          ],
+          "categoryNames": [
+            "Transport",
+            "Fuel"
+          ],
+          "note": "DIESEL",
+          "quantity": "30.700",
+          "unit": "l",
+          "unitPriceCents": 180,
+          "origin": "bank",
+          "amountCents": -5526
+        },
+        {
+          "txnId": "t4c",
+          "date": "2026-02-20",
+          "merchant": "Cinema",
+          "category": "fun",
+          "categoryPath": [
+            "fun"
+          ],
+          "categoryNames": [
+            "Fun"
+          ],
+          "amountCents": -2400
+        }
+      ],
+      "income": [
+        {
+          "date": "2026-02-10",
+          "source": "Example Employer",
+          "category": "salary",
+          "amountCents": 320000
+        }
+      ]
+    },
+    {
+      "month": "2026-03",
+      "inCents": 320000,
+      "outCents": -139514,
+      "netCents": 180486,
+      "categories": [
+        {
+          "slug": "rent",
+          "name": "Rent",
+          "cents": -120000,
+          "children": [
+            {
+              "slug": "rent",
+              "name": "Rent",
+              "cents": -120000
+            }
+          ]
+        },
+        {
+          "slug": "transport",
+          "name": "Transport",
+          "cents": -9214,
+          "children": [
+            {
+              "slug": "fuel",
+              "name": "Fuel",
+              "cents": -6314
+            },
+            {
+              "slug": "public-transport",
+              "name": "Public Transport",
+              "cents": -2900
+            }
+          ]
+        },
+        {
+          "slug": "food-drink",
+          "name": "Food & Drink",
+          "cents": -7900,
+          "children": [
+            {
+              "slug": "groceries",
+              "name": "Groceries",
+              "cents": -7900,
+              "children": [
+                {
+                  "slug": "dairy",
+                  "name": "Dairy",
+                  "cents": -3400
+                },
+                {
+                  "slug": "beer",
+                  "name": "Beer",
+                  "cents": -3000
+                },
+                {
+                  "slug": "groceries",
+                  "name": "Groceries",
+                  "cents": -1500
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slug": "fun",
+          "name": "Fun",
+          "cents": -2400,
+          "children": [
+            {
+              "slug": "fun",
+              "name": "Fun",
+              "cents": -2400
+            }
+          ]
+        }
+      ],
+      "expenses": [
+        {
+          "txnId": "t5r",
+          "date": "2026-03-03",
+          "merchant": "Landlord",
+          "category": "rent",
+          "categoryPath": [
+            "rent"
+          ],
+          "categoryNames": [
+            "Rent"
+          ],
+          "amountCents": -120000
+        },
+        {
+          "txnId": "t5w",
+          "date": "2026-03-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries",
+            "dairy"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries",
+            "Dairy"
+          ],
+          "note": "MILK",
+          "quantity": "2.000",
+          "unit": "l",
+          "unitPriceCents": 1700,
+          "origin": "penny",
+          "brand": "DairyCo",
+          "amountCents": -3400
+        },
+        {
+          "txnId": "t5w",
+          "date": "2026-03-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries",
+            "beer"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries",
+            "Beer"
+          ],
+          "note": "BEER",
+          "quantity": "2.000",
+          "unit": "l",
+          "unitPriceCents": 1500,
+          "origin": "penny",
+          "brand": "BrewCo",
+          "amountCents": -3000
+        },
+        {
+          "txnId": "t5w",
+          "date": "2026-03-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries"
+          ],
+          "note": "BREAD",
+          "amountCents": -2000
+        },
+        {
+          "txnId": "t5w",
+          "date": "2026-03-05",
+          "merchant": "REWE",
+          "category": "food-drink",
+          "categoryPath": [
+            "food-drink",
+            "groceries"
+          ],
+          "categoryNames": [
+            "Food & Drink",
+            "Groceries"
+          ],
+          "note": "RABATT",
+          "origin": "penny",
+          "amountCents": 500
+        },
+        {
+          "txnId": "t5b",
           "date": "2026-03-08",
           "merchant": "BVG",
           "category": "transport",
@@ -434,26 +1341,28 @@
           "amountCents": -2900
         },
         {
-          "txnId": "t3",
-          "date": "2026-03-15",
-          "merchant": "PENNY",
-          "category": "food-drink",
+          "txnId": "t5f",
+          "date": "2026-03-12",
+          "merchant": "Aral",
+          "category": "transport",
           "categoryPath": [
-            "food-drink",
-            "groceries"
+            "transport",
+            "fuel"
           ],
           "categoryNames": [
-            "Food & Drink",
-            "Groceries"
+            "Transport",
+            "Fuel"
           ],
-          "note": "BREAD",
-          "origin": "penny",
-          "brand": "Bakery",
-          "amountCents": -3400
+          "note": "DIESEL",
+          "quantity": "34.500",
+          "unit": "l",
+          "unitPriceCents": 183,
+          "origin": "bank",
+          "amountCents": -6314
         },
         {
-          "txnId": "t4",
-          "date": "2026-03-22",
+          "txnId": "t5c",
+          "date": "2026-03-20",
           "merchant": "Cinema",
           "category": "fun",
           "categoryPath": [
@@ -463,43 +1372,14 @@
             "Fun"
           ],
           "amountCents": -2400
-        },
-        {
-          "txnId": "t6",
-          "date": "2026-03-28",
-          "merchant": "Shop",
-          "category": "home",
-          "categoryPath": [
-            "home",
-            "household"
-          ],
-          "categoryNames": [
-            "Home",
-            "Household"
-          ],
-          "note": "SOAP",
-          "amountCents": -1100
-        },
-        {
-          "txnId": "t5",
-          "date": "2026-03-31",
-          "merchant": "Landlord",
-          "category": "rent",
-          "categoryPath": [
-            "rent"
-          ],
-          "categoryNames": [
-            "Rent"
-          ],
-          "amountCents": -120000
         }
       ],
       "income": [
         {
-          "date": "2026-03-01",
+          "date": "2026-03-10",
           "source": "Example Employer",
           "category": "salary",
-          "amountCents": 335000
+          "amountCents": 320000
         }
       ]
     }

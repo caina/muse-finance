@@ -332,3 +332,31 @@ subject, across every month the Space holds. One page, two entries.
   holds client-side. All-time is bounded by what has been pushed; the
   freshness footer travels to the brand page unchanged.
 - **Empty**: a subject with no lines shows "No expenses for this <subject> yet".
+
+## Category page and trends (2026-12-18)
+
+A category opens the same subject page as a merchant or a brand, with the
+trends block added. Entry: in the Spending by category drilldown, the current
+category in the breadcrumb is a link; tapping it opens the page for that
+category, nested ones included (Transport, or Transport › Fuel).
+
+Above the category split, the page shows:
+
+- **Range**: a 6 months / 12 months toggle. It drives the monthly chart only;
+  the KPI cards and "what moved" always compare the last three months with
+  the three before.
+- **KPI cards**: Spend (last 3 months, delta against the prior 3 and the
+  prior figure beside it); then, when the lines carry one unit and a
+  quantity, Average price and units purchased; otherwise Per month and
+  Transactions. Every card carries its delta badge.
+- **Monthly spend**: a line with an area fill, one point per month in the
+  range, month labels beneath, the same violet as the bars.
+- **What moved the spend**: the change of the last 3 months against the 3
+  before, split by price effect and volume effect when the subject has
+  quantity data (price × quantity), otherwise the top three root-category
+  movers, then the total change.
+- **By merchant** on a category page, **By category** on a merchant or brand
+  page. Same transactions list, newest first, all time.
+
+No new field: `quantity`, `unit` and `unitPriceCents` already sit on the
+lines, and a subject without quantities falls back to the non-quantity cards.

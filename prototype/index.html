@@ -76,16 +76,30 @@
           <p id="subjectKicker" class="brand-kicker">Brand</p>
           <h1 id="brandName" class="brand-title"></h1>
         </div>
+        <div class="range" role="group" aria-label="Range">
+          <button id="range6" class="range-btn" type="button">6 months</button>
+          <button id="range12" class="range-btn" type="button">12 months</button>
+        </div>
       </header>
 
       <section class="card brand-hero" id="brandHero"></section>
 
+      <section class="kpis" id="subjectKpis" aria-label="Range totals"></section>
+
       <section class="card" aria-labelledby="brand-bars-title">
         <header class="card-head">
-          <h2 id="brand-bars-title" class="card-title">Spending by month</h2>
-          <p class="card-desc">All time</p>
+          <h2 id="brand-bars-title" class="card-title">Monthly spend</h2>
+          <p id="rangeLabel" class="card-desc"></p>
         </header>
         <div class="card-body"><div id="brandBars"></div></div>
+      </section>
+
+      <section class="card" aria-labelledby="what-moved-title">
+        <header class="card-head">
+          <h2 id="what-moved-title" class="card-title">What moved the spend</h2>
+          <p id="whatMovedDelta" class="card-desc"></p>
+        </header>
+        <div class="card-body" id="whatMoved"></div>
       </section>
 
       <section class="card" aria-labelledby="brand-cat-title">
