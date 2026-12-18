@@ -390,13 +390,18 @@ function openDetail(txn) {
     }
     bits.push(names)
     if (line.origin) bits.push(line.origin)
-    if (line.brand) bits.push(line.brand)
+
+    const brand = line.brand === undefined || line.brand === ''
+      ? ''
+      : '<button class="brand-link" type="button" data-brand="' + esc(line.brand) + '">' +
+        esc(line.brand) + '</button>'
 
     const up = line.amountCents > 0
     return '<div class="detail-line">' +
       '<div>' +
         '<p class="detail-note">' + esc(line.note || line.merchant) + '</p>' +
-        '<p class="detail-meta">' + esc(bits.filter(Boolean).join(' · ')) + '</p>' +
+        '<p class="detail-meta">' + esc(bits.filter(Boolean).join(' · ')) +
+          (brand === '' ? '' : ' · ' + brand) + '</p>' +
       '</div>' +
       '<span class="detail-amt' + (up ? ' in' : '') + '">' +
         (up ? '+' : '−') + esc(money(Math.abs(line.amountCents), true)) + '</span>' +
@@ -408,12 +413,130 @@ function openDetail(txn) {
       '<span class="' + totalTone + '">' + totalSign + esc(money(Math.abs(txn.total), true)) + '</span></div>' +
     lines
 
+  el('detailBody').querySelectorAll('[data-brand]').forEach((button) => {
+    button.addEventListener('click', () => openBrand(button.dataset.brand))
+  })
+
   el('detail').hidden = false
   el('detailClose').focus()
 }
 
 function closeDetail() {
   el('detail').hidden = true
+}
+
+// ---- brand page ------------------------------------------------------------
+
+// The brand page is a hash route, so the browser's back button returns to the
+// dashboard and a brand can be linked directly.
+function readBrandHash() {
+  const match = /^#brand=(.+)$/.exec(window.location.hash)
+  return match === null ? null : decodeURIComponent(match[1])
+}
+
+function openBrand(name) {
+  closeDetail()
+  window.location.hash = 'brand=' + encodeURIComponent(name)
+}
+
+function brandLines(name) {
+  const lines = []
+  for (const month of model.months) {
+    for (const expense of month.expenses || []) {
+      if (expense.brand === name) lines.push(expense)
+    }
+  }
+  return lines
+}
+
+function brandBars(series) {
+  const peak = Math.max(1, ...series.map((item) => item.cents))
+  const width = 520
+  const height = 160
+  const padLeft = 6
+  const padRight = 6
+  const top = 10
+  const base = 130
+  const slot = (width - padLeft - padRight) / series.length
+  const barWidth = Math.min(24, slot * 0.5)
+
+  const bars = series.map((item, i) => {
+    const heightValue = (item.cents / peak) * (base - top)
+    const x = padLeft + slot * i + (slot - barWidth) / 2
+    const label = MONTH_NAMES[Number(item.month.slice(5, 7)) - 1].slice(0, 3)
+    return '<rect class="brand-bar" x="' + x + '" y="' + (base - heightValue) +
+        '" width="' + barWidth + '" height="' + heightValue + '" rx="3"></rect>' +
+      '<text class="bar-label" x="' + (x + barWidth / 2) + '" y="' + (base + 16) +
+        '" text-anchor="middle">' + label + '</text>'
+  }).join('')
+
+  return '<div class="brand-bars">' +
+    '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Spending by month for this brand">' +
+      '<line class="bar-axis" x1="' + padLeft + '" y1="' + base +
+        '" x2="' + (width - padRight) + '" y2="' + base + '"></line>' + bars +
+    '</svg></div>'
+}
+
+function renderBrandPage(name) {
+  el('brandName').textContent = name
+  const lines = brandLines(name)
+
+  if (lines.length === 0) {
+    el('brandHero').innerHTML = '<p class="empty">No expenses for this brand yet</p>'
+    el('brandBars').innerHTML = ''
+    el('brandCategories').innerHTML = ''
+    el('brandTxns').innerHTML = ''
+    el('brandCount').textContent = ''
+    return
+  }
+
+  const total = lines.reduce((sum, line) => sum + line.amountCents, 0)
+  const months = [...new Set(lines.map((line) => line.date.slice(0, 7)))].sort()
+  const average = Math.round(total / months.length)
+
+  el('brandHero').innerHTML =
+    '<p class="brand-total-label">All-time spend</p>' +
+    '<p class="brand-total">' + esc(money(Math.abs(total), true)) + '</p>' +
+    '<p class="brand-meta">' + lines.length + (lines.length === 1 ? ' transaction' : ' transactions') +
+      ' · ' + esc(monthLabel(months[0])) + ' → ' + esc(monthLabel(months[months.length - 1])) +
+      ' · ' + esc(money(Math.abs(average), false)) + ' per month</p>'
+
+  const series = model.months.map((month) => ({
+    month: month.month,
+    cents: lines
+      .filter((line) => line.date.slice(0, 7) === month.month)
+      .reduce((sum, line) => sum + Math.abs(line.amountCents), 0),
+  })).slice(-12)
+  el('brandBars').innerHTML = brandBars(series)
+
+  const byCategory = new Map()
+  for (const line of lines) {
+    const key = (line.categoryNames && line.categoryNames[0]) || line.category || 'Uncategorized'
+    byCategory.set(key, (byCategory.get(key) || 0) + Math.abs(line.amountCents))
+  }
+  el('brandCategories').innerHTML = [...byCategory.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([category, cents]) =>
+      '<div class="brand-cat">' +
+        '<span class="name">' + esc(category) + '</span>' +
+        '<span class="amt">' + esc(money(cents, true)) + '</span>' +
+        '<span class="share">' + ((cents / Math.abs(total)) * 100).toFixed(1) + '%</span>' +
+      '</div>'
+    ).join('')
+
+  const sorted = lines.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0)
+  el('brandCount').textContent = sorted.length + (sorted.length === 1 ? ' line' : ' lines')
+  el('brandTxns').innerHTML = '<ol class="expenses">' + sorted.map((line) =>
+    '<li>' +
+      '<span class="date">' + esc(dayLabel(line.date)) + '</span>' +
+      '<span class="what">' +
+        '<span class="merchant">' + esc(line.note || line.merchant) + '</span>' +
+        '<span class="cat">' + esc(line.merchant) + '</span>' +
+      '</span>' +
+      '<span class="amt' + (line.amountCents > 0 ? ' up' : '') + '">' +
+        (line.amountCents > 0 ? '+' : '−') + esc(money(Math.abs(line.amountCents), true)) + '</span>' +
+    '</li>'
+  ).join('') + '</ol>'
 }
 
 // ---- income vs spending ----------------------------------------------------
@@ -503,6 +626,16 @@ function renderFreshness(doc) {
 }
 
 function render() {
+  const brandName = readBrandHash()
+
+  el('dashboard').hidden = brandName !== null
+  el('brandPage').hidden = brandName === null
+
+  if (brandName !== null) {
+    renderBrandPage(brandName)
+    return
+  }
+
   const month = model.months[index]
   const count = transactionsOf(month).length
 
@@ -525,6 +658,8 @@ el('prev').addEventListener('click', () => {
 el('next').addEventListener('click', () => {
   if (index < model.months.length - 1) { index += 1; drillPath = null; render() }
 })
+el('brandBack').addEventListener('click', () => { window.location.hash = '' })
+window.addEventListener('hashchange', render)
 el('detailClose').addEventListener('click', closeDetail)
 el('detail').addEventListener('click', (event) => {
   if (event.target === el('detail')) closeDetail()
