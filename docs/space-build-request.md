@@ -200,9 +200,10 @@ the feature set.
   outline. The list scrolls inside its card; the page does not grow
   with it. **One row per transaction, never per item**: expense rows
   carry `txnId`; splits of one transaction (a receipt's products)
-  collapse into a single row with the transaction total, root category
-  and merchant. Item-level detail belongs to the category drilldown,
-  not this overview.
+  collapse into a single row with the transaction total. A single-line
+  transaction shows the item `note` and the deepest category path; a
+  multi-line one shows the merchant and the root category. Tapping a row
+  opens the transaction detail below.
 - **Right, the main area:**
   - **Two columns, roughly 1.7 to 1:**
     - **Income vs spending** sits in row one of the wider column;
