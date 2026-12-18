@@ -15,8 +15,7 @@ jobs:
       - name: No day-job identity in history
         run: |
           if git log --format='%ae%n%ce' | grep -qi 'cariad\.technology'; then
-            echo "::error::a commit is authored by the day-job identity"
-            echo "Hard rule: commits are Douglas Caina <caina27@gmail.com>."
+            echo "::error::a commit carries a day-job address; commits use the personal identity"
             exit 1
           fi
 
