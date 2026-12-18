@@ -75,6 +75,9 @@ type Item struct {
 	Unit           string `json:"unit"`
 	UnitPriceCents *int64 `json:"unitPriceCents"`
 	Category       string `json:"category"`
+	// Brand is the product brand (LEGO, Hasseröder), stored so spend per
+	// brand can be reported later. Optional; empty when unknown.
+	Brand string `json:"brand"`
 }
 
 // Entry is a discount or a deposit: a line with no measurement.
@@ -203,6 +206,7 @@ type Line struct {
 	Quantity       string
 	Unit           string
 	UnitPriceCents *int64
+	Brand          string
 }
 
 // Lines converts the receipt into ledger rows. Items and deposits become
@@ -219,6 +223,7 @@ func Lines(doc Document) []Line {
 			Quantity:       item.Quantity,
 			Unit:           item.Unit,
 			UnitPriceCents: item.UnitPriceCents,
+			Brand:          item.Brand,
 		})
 	}
 	for _, discount := range doc.Discounts {
@@ -246,7 +251,7 @@ func mergeBody(txnID, origin string, lines []Line) string {
 	fmt.Fprintf(&b, "DELETE FROM expense WHERE txn_id = '%s';\n", txnID)
 
 	if len(lines) > 0 {
-		b.WriteString("INSERT INTO expense (id, txn_id, amount_cents, category_id, quantity, unit, unit_price, note, origin) VALUES\n")
+		b.WriteString("INSERT INTO expense (id, txn_id, amount_cents, category_id, quantity, unit, unit_price, note, origin, brand) VALUES\n")
 
 		rows := make([]string, 0, len(lines))
 		for _, line := range lines {
@@ -270,8 +275,12 @@ func mergeBody(txnID, origin string, lines []Line) string {
 				unitPrice = fmt.Sprintf("%d.%02d", *line.UnitPriceCents/100, *line.UnitPriceCents%100)
 			}
 
-			rows = append(rows, fmt.Sprintf("(uuid(), '%s', %d, %s, %s, %s, %s, %s, '%s')",
-				txnID, line.AmountCents, category, quantity, unit, unitPrice, quote(line.Note), origin))
+			brand := "NULL"
+			if line.Brand != "" {
+				brand = quote(line.Brand)
+			}
+			rows = append(rows, fmt.Sprintf("(uuid(), '%s', %d, %s, %s, %s, %s, %s, '%s', %s)",
+				txnID, line.AmountCents, category, quantity, unit, unitPrice, quote(line.Note), origin, brand))
 		}
 
 		b.WriteString(strings.Join(rows, ",\n"))

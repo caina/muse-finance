@@ -106,6 +106,7 @@ type Expense struct {
 	Unit           string   `json:"unit,omitempty"`
 	UnitPriceCents *int64   `json:"unitPriceCents,omitempty"`
 	Origin         string   `json:"origin,omitempty"`
+	Brand          string   `json:"brand,omitempty"`
 	AmountCents    int64    `json:"amountCents"`
 }
 
@@ -164,6 +165,7 @@ type ExpenseRow struct {
 	Unit           *string `json:"unit"`
 	UnitPriceCents *int64  `json:"unitPriceCents"`
 	Origin         *string `json:"origin"`
+	Brand          *string `json:"brand"`
 	AmountCents    int64   `json:"amountCents"`
 }
 
@@ -260,7 +262,7 @@ func Assemble(meta Source, months []MonthRow, cats []CategoryRow, expenses []Exp
 			TxnID: e.TxnID, Date: e.Date, Merchant: e.Merchant, Category: e.Category,
 			CategoryPath: path, CategoryNames: names, Note: str(e.Note),
 			Quantity: str(e.Quantity), Unit: str(e.Unit), UnitPriceCents: e.UnitPriceCents,
-			Origin: str(e.Origin), AmountCents: e.AmountCents,
+			Origin: str(e.Origin), Brand: str(e.Brand), AmountCents: e.AmountCents,
 		})
 	}
 
