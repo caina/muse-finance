@@ -26,3 +26,6 @@ dist/
 dist/
 /read-model.json
 *.sha256
+
+# JetBrains / IntelliJ local settings.
+.idea/
