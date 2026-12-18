@@ -373,7 +373,10 @@ function openDetail(txn) {
   if (txn === undefined) return
 
   const single = txn.lines.length === 1
-  el('detail-title').textContent = txn.merchant || 'Transaction'
+  el('detail-title').innerHTML = txn.merchant === ''
+    ? 'Transaction'
+    : '<button class="brand-link" type="button" data-merchant="' + esc(txn.merchant) + '">' +
+      esc(txn.merchant) + '</button>'
   el('detail-date').textContent =
     dayLabel(txn.date) + ' · ' + (single ? '1 line' : txn.lines.length + ' lines')
 
@@ -416,6 +419,9 @@ function openDetail(txn) {
   el('detailBody').querySelectorAll('[data-brand]').forEach((button) => {
     button.addEventListener('click', () => openBrand(button.dataset.brand))
   })
+  el('detail-title').querySelectorAll('[data-merchant]').forEach((button) => {
+    button.addEventListener('click', () => openMerchant(button.dataset.merchant))
+  })
 
   el('detail').hidden = false
   el('detailClose').focus()
@@ -427,23 +433,32 @@ function closeDetail() {
 
 // ---- brand page ------------------------------------------------------------
 
-// The brand page is a hash route, so the browser's back button returns to the
-// dashboard and a brand can be linked directly.
-function readBrandHash() {
-  const match = /^#brand=(.+)$/.exec(window.location.hash)
-  return match === null ? null : decodeURIComponent(match[1])
+// The subject page (brand or merchant) is a hash route, so the browser's back
+// button returns to the dashboard and a subject can be linked directly.
+function readSubjectHash() {
+  const match = /^#(brand|merchant)=(.+)$/.exec(window.location.hash)
+  return match === null ? null : { kind: match[1], name: decodeURIComponent(match[2]) }
+}
+
+function openSubject(kind, name) {
+  closeDetail()
+  window.location.hash = kind + '=' + encodeURIComponent(name)
 }
 
 function openBrand(name) {
-  closeDetail()
-  window.location.hash = 'brand=' + encodeURIComponent(name)
+  openSubject('brand', name)
 }
 
-function brandLines(name) {
+function openMerchant(name) {
+  openSubject('merchant', name)
+}
+
+function subjectLines(kind, name) {
   const lines = []
   for (const month of model.months) {
     for (const expense of month.expenses || []) {
-      if (expense.brand === name) lines.push(expense)
+      const key = kind === 'brand' ? expense.brand : expense.merchant
+      if (key === name) lines.push(expense)
     }
   }
   return lines
@@ -477,9 +492,10 @@ function brandBars(series) {
     '</svg></div>'
 }
 
-function renderBrandPage(name) {
+function renderSubjectPage(kind, name) {
+  el('subjectKicker').textContent = kind === 'brand' ? 'Brand' : 'Merchant'
   el('brandName').textContent = name
-  const lines = brandLines(name)
+  const lines = subjectLines(kind, name)
 
   if (lines.length === 0) {
     el('brandHero').innerHTML = '<p class="empty">No expenses for this brand yet</p>'
@@ -531,7 +547,9 @@ function renderBrandPage(name) {
       '<span class="date">' + esc(dayLabel(line.date)) + '</span>' +
       '<span class="what">' +
         '<span class="merchant">' + esc(line.note || line.merchant) + '</span>' +
-        '<span class="cat">' + esc(line.merchant) + '</span>' +
+        '<span class="cat">' + esc(line.note
+          ? line.merchant
+          : (line.categoryNames || [line.category]).join(' › ')) + '</span>' +
       '</span>' +
       '<span class="amt' + (line.amountCents > 0 ? ' up' : '') + '">' +
         (line.amountCents > 0 ? '+' : '−') + esc(money(Math.abs(line.amountCents), true)) + '</span>' +
@@ -626,13 +644,13 @@ function renderFreshness(doc) {
 }
 
 function render() {
-  const brandName = readBrandHash()
+  const subject = readSubjectHash()
 
-  el('dashboard').hidden = brandName !== null
-  el('brandPage').hidden = brandName === null
+  el('dashboard').hidden = subject !== null
+  el('brandPage').hidden = subject === null
 
-  if (brandName !== null) {
-    renderBrandPage(brandName)
+  if (subject !== null) {
+    renderSubjectPage(subject.kind, subject.name)
     return
   }
 

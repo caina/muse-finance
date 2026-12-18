@@ -307,25 +307,28 @@ the root category, so "Amazon / Shopping" becomes the product and
 "Shopping › Household". Detail is insight: show everything the read model
 carries, hide nothing behind hover.
 
-## Brand page (2026-12-18)
+## Brand and merchant page (2026-12-18)
 
-A brand on a transaction line opens a page of its own: all-time spending for
-that brand, across every month the Space holds.
+A brand or a merchant opens a page of its own: all-time spending for that
+subject, across every month the Space holds. One page, two entries.
 
-- **Entry**: the brand in the transaction detail is a link (dotted underline,
-  brand violet). Tapping it opens the brand page; a back control and the
-  browser's back button return to the dashboard.
+- **Entry**: in the transaction detail, the merchant (the title) and every
+  brand on a line (dotted underline, brand violet) are links. Tapping the
+  merchant opens the merchant page; tapping a brand opens the brand page. A
+  back control and the browser's back button return to the dashboard. The
+  kicker reads "Merchant" or "Brand" accordingly.
 - **Header**: back control, a small "Brand" kicker, the brand name.
 - **Hero**: the all-time total, then one line: transaction count, first →
-  last month, and the average per month over the months the brand appears.
+  last month, and the average per month over the months the subject appears.
 - **Spending by month**: one violet bar per month, the last twelve the Space
   holds, month labels beneath — same chart language as the dashboard.
-- **By category**: the root categories the brand's lines sit in, ordered by
-  spend, with amount and share.
-- **Transactions**: every line of that brand, newest first, with date, note,
-  merchant and amount; a refund keeps its `+` and green.
+- **By category**: the root categories the subject's lines sit in, ordered
+  by spend, with amount and share.
+- **Transactions**: every line of that subject, newest first, with date,
+  note, merchant (or the category path when there is no note) and amount; a
+  refund keeps its `+` and green.
 - **Data**: no new field. `expenses[].brand` and `expenses[].categoryNames`
   are already in the read model, so the page aggregates the months the Space
   holds client-side. All-time is bounded by what has been pushed; the
   freshness footer travels to the brand page unchanged.
-- **Empty**: a brand with no lines shows "No expenses for this brand yet".
+- **Empty**: a subject with no lines shows "No expenses for this <subject> yet".
