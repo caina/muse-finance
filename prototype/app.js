@@ -31,6 +31,7 @@ let model = null
 let index = 0
 // The open category, root first, as an array of slugs. Null is the top level.
 let drillPath = null
+let rangeMonths = 6
 
 const money = (cents, exact) => (exact ? fmtExact : fmtRound).format(cents / 100)
 
@@ -192,9 +193,10 @@ function drillHead(month, path) {
   }
   const node = trail[trail.length - 1] || { cents: 0 }
 
+  const openPath = path.join('/')
   const steps = trail.map((step, i) =>
     '<span class="sep">›</span>' + (i === trail.length - 1
-      ? '<span class="current">' + esc(step.name) + '</span>'
+      ? '<button type="button" class="current" data-category="' + esc(openPath) + '">' + esc(step.name) + '</button>'
       : '<button type="button" data-depth="' + i + '">' + esc(step.name) + '</button>')
   ).join('')
 
@@ -277,6 +279,9 @@ function renderCategory(month) {
       drillPath = (drillPath || []).slice(0, Number(button.dataset.depth) + 1)
       render()
     })
+  })
+  body.querySelectorAll('[data-category]').forEach((button) => {
+    button.addEventListener('click', () => openSubject('category', button.dataset.category))
   })
 }
 
@@ -436,7 +441,7 @@ function closeDetail() {
 // The subject page (brand or merchant) is a hash route, so the browser's back
 // button returns to the dashboard and a subject can be linked directly.
 function readSubjectHash() {
-  const match = /^#(brand|merchant)=(.+)$/.exec(window.location.hash)
+  const match = /^#(brand|merchant|category)=(.+)$/.exec(window.location.hash)
   return match === null ? null : { kind: match[1], name: decodeURIComponent(match[2]) }
 }
 
@@ -457,57 +462,143 @@ function subjectLines(kind, name) {
   const lines = []
   for (const month of model.months) {
     for (const expense of month.expenses || []) {
-      const key = kind === 'brand' ? expense.brand : expense.merchant
-      if (key === name) lines.push(expense)
+      let match
+      if (kind === 'brand') {
+        match = expense.brand === name
+      } else if (kind === 'merchant') {
+        match = expense.merchant === name
+      } else {
+        const wanted = name.split('/')
+        const path = expense.categoryPath || [expense.category]
+        match = wanted.every((slug, i) => path[i] === slug)
+      }
+      if (match) lines.push(expense)
     }
   }
   return lines
 }
 
-function brandBars(series) {
-  const peak = Math.max(1, ...series.map((item) => item.cents))
-  const width = 520
-  const height = 160
-  const padLeft = 6
-  const padRight = 6
-  const top = 10
-  const base = 130
-  const slot = (width - padLeft - padRight) / series.length
-  const barWidth = Math.min(24, slot * 0.5)
+function categoryTitle(name) {
+  const path = name.split('/')
+  let nodes = model.months[model.months.length - 1].categories || []
+  let node = null
+  for (const slug of path) {
+    node = nodes.find((child) => child.slug === slug) || null
+    if (node === null) break
+    nodes = node.children || []
+  }
+  return node === null ? path[path.length - 1] : node.name
+}
 
-  const bars = series.map((item, i) => {
-    const heightValue = (item.cents / peak) * (base - top)
-    const x = padLeft + slot * i + (slot - barWidth) / 2
-    const label = MONTH_NAMES[Number(item.month.slice(5, 7)) - 1].slice(0, 3)
-    return '<rect class="brand-bar" x="' + x + '" y="' + (base - heightValue) +
-        '" width="' + barWidth + '" height="' + heightValue + '" rx="3"></rect>' +
-      '<text class="bar-label" x="' + (x + barWidth / 2) + '" y="' + (base + 16) +
-        '" text-anchor="middle">' + label + '</text>'
-  }).join('')
+function monthOf(date) { return date.slice(0, 7) }
+
+function pickMonths(lines, months) {
+  const set = new Set(months)
+  return lines.filter((line) => set.has(monthOf(line.date)))
+}
+
+function spendOf(lines) {
+  return lines.reduce((sum, line) => sum - line.amountCents, 0)
+}
+
+function quantityOf(lines) {
+  let quantity = 0
+  const units = new Set()
+  for (const line of lines) {
+    if (!line.quantity) continue
+    const value = Number(line.quantity)
+    if (!Number.isFinite(value)) continue
+    quantity += value
+    units.add(line.unit || '')
+  }
+  return { quantity: quantity, unit: units.size === 1 ? [...units][0] : '' }
+}
+
+const UNIT_LABELS = { l: 'Litres', ml: 'Millilitres', kg: 'Kilograms', g: 'Grams', piece: 'Pieces' }
+
+function unitLabel(unit) {
+  return UNIT_LABELS[unit] || unit.toUpperCase()
+}
+
+function signedMoney(cents) {
+  const sign = cents > 0 ? '+' : cents < 0 ? '−' : ''
+  return sign + money(Math.abs(cents), false)
+}
+
+function deltaBadge(current, prior) {
+  if (!prior) return ''
+  const change = ((current - prior) / Math.abs(prior)) * 100
+  const tone = change > 0 ? 'up' : change < 0 ? 'down' : ''
+  const sign = change > 0 ? '+' : change < 0 ? '−' : ''
+  return '<span class="delta ' + tone + '">' + sign + Math.abs(change).toFixed(1) + '%</span>'
+}
+
+function whatRow(label, cents, total) {
+  return '<div class="what-row' + (total ? ' total' : '') + '">' +
+    '<span class="name">' + esc(label) + '</span>' +
+    '<span class="amt">' + esc(signedMoney(cents)) + '</span></div>'
+}
+
+function subjectChart(series) {
+  const peak = Math.max(1, ...series.map((item) => item.cents))
+  const width = 560
+  const height = 190
+  const padLeft = 10
+  const padRight = 10
+  const top = 16
+  const base = 150
+  const step = series.length > 1 ? (width - padLeft - padRight) / (series.length - 1) : 0
+
+  const points = series.map((item, i) => ({
+    x: padLeft + step * i,
+    y: base - (item.cents / peak) * (base - top),
+    label: MONTH_NAMES[Number(item.month.slice(5, 7)) - 1].slice(0, 3),
+  }))
+
+  const line = points.map((p, i) =>
+    (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ')
+  const last = points[points.length - 1]
+  const first = points[0]
+  const area = points.length > 1
+    ? line + ' L ' + last.x.toFixed(1) + ' ' + base + ' L ' + first.x.toFixed(1) + ' ' + base + ' Z'
+    : ''
+
+  const dots = points.map((p) =>
+    '<circle class="brand-dot" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3"></circle>' +
+    '<text class="bar-label" x="' + p.x.toFixed(1) + '" y="' + (base + 16) +
+      '" text-anchor="middle">' + p.label + '</text>').join('')
 
   return '<div class="brand-bars">' +
-    '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Spending by month for this brand">' +
-      '<line class="bar-axis" x1="' + padLeft + '" y1="' + base +
-        '" x2="' + (width - padRight) + '" y2="' + base + '"></line>' + bars +
+    '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Monthly spending">' +
+      '<line class="bar-axis" x1="' + padLeft + '" y1="' + base + '" x2="' + (width - padRight) + '" y2="' + base + '"></line>' +
+      (area === '' ? '' : '<path class="brand-area" d="' + area + '"></path>') +
+      '<path class="brand-line" d="' + line + '"></path>' +
+      dots +
     '</svg></div>'
 }
 
 function renderSubjectPage(kind, name) {
-  el('subjectKicker').textContent = kind === 'brand' ? 'Brand' : 'Merchant'
-  el('brandName').textContent = name
+  el('subjectKicker').textContent = kind === 'brand' ? 'Brand' : kind === 'merchant' ? 'Merchant' : 'Category'
+  el('brandName').textContent = kind === 'category' ? categoryTitle(name) : name
+  el('range6').classList.toggle('is-active', rangeMonths === 6)
+  el('range12').classList.toggle('is-active', rangeMonths === 12)
+
   const lines = subjectLines(kind, name)
 
   if (lines.length === 0) {
-    el('brandHero').innerHTML = '<p class="empty">No expenses for this brand yet</p>'
+    el('brandHero').innerHTML = '<p class="empty">No expenses for this ' + esc(kind) + ' yet</p>'
+    el('subjectKpis').innerHTML = ''
     el('brandBars').innerHTML = ''
+    el('whatMoved').innerHTML = ''
+    el('whatMovedDelta').textContent = ''
     el('brandCategories').innerHTML = ''
     el('brandTxns').innerHTML = ''
     el('brandCount').textContent = ''
     return
   }
 
-  const total = lines.reduce((sum, line) => sum + line.amountCents, 0)
-  const months = [...new Set(lines.map((line) => line.date.slice(0, 7)))].sort()
+  const total = lines.reduce((sum, line) => sum - line.amountCents, 0)
+  const months = [...new Set(lines.map((line) => monthOf(line.date)))].sort()
   const average = Math.round(total / months.length)
 
   el('brandHero').innerHTML =
@@ -517,17 +608,107 @@ function renderSubjectPage(kind, name) {
       ' · ' + esc(monthLabel(months[0])) + ' → ' + esc(monthLabel(months[months.length - 1])) +
       ' · ' + esc(money(Math.abs(average), false)) + ' per month</p>'
 
-  const series = model.months.map((month) => ({
-    month: month.month,
-    cents: lines
-      .filter((line) => line.date.slice(0, 7) === month.month)
-      .reduce((sum, line) => sum + Math.abs(line.amountCents), 0),
-  })).slice(-12)
-  el('brandBars').innerHTML = brandBars(series)
+  const allMonths = model.months.map((month) => month.month)
+  const currentMonths = allMonths.slice(-rangeMonths)
+
+  // The KPI comparison is always the last three months against the three
+  // before, whatever the chart range shows.
+  const kpiMonths = allMonths.slice(-3)
+  const kpiPriorMonths = allMonths.slice(-6, -3)
+  const current = pickMonths(lines, kpiMonths)
+  const prior = pickMonths(lines, kpiPriorMonths)
+  const currentSpend = spendOf(current)
+  const priorSpend = spendOf(prior)
+  const currentQuantity = quantityOf(current)
+  const priorQuantity = quantityOf(prior)
+
+  const spendKpi =
+    '<div class="kpi"><span class="kpi-label">Spend</span>' +
+      '<span class="kpi-value">' + esc(money(currentSpend, false)) + '</span>' +
+      '<span class="kpi-note">' + deltaBadge(currentSpend, priorSpend) +
+        (priorSpend ? ' vs ' + esc(money(priorSpend, false)) + ' prior' : '') + '</span></div>'
+
+  if (currentQuantity.quantity > 0 && currentQuantity.unit !== '') {
+    const unit = currentQuantity.unit
+    const priceNow = currentSpend / currentQuantity.quantity
+    const priceBefore = priorQuantity.quantity > 0 ? priorSpend / priorQuantity.quantity : 0
+    el('subjectKpis').innerHTML = spendKpi +
+      '<div class="kpi"><span class="kpi-label">Average price</span>' +
+        '<span class="kpi-value">' + esc(money(Math.round(priceNow), true)) + ' / ' + esc(unit) + '</span>' +
+        '<span class="kpi-note">' + deltaBadge(priceNow, priceBefore) + '</span></div>' +
+      '<div class="kpi"><span class="kpi-label">' + esc(unitLabel(unit)) + ' purchased</span>' +
+        '<span class="kpi-value">' + currentQuantity.quantity.toFixed(1).replace('.', ',') + '</span>' +
+        '<span class="kpi-note">' + deltaBadge(currentQuantity.quantity, priorQuantity.quantity) + '</span></div>'
+  } else {
+    const perMonthNow = currentSpend / Math.max(1, kpiMonths.length)
+    const perMonthBefore = kpiPriorMonths.length ? priorSpend / kpiPriorMonths.length : 0
+    el('subjectKpis').innerHTML = spendKpi +
+      '<div class="kpi"><span class="kpi-label">Per month</span>' +
+        '<span class="kpi-value">' + esc(money(Math.round(perMonthNow), false)) + '</span>' +
+        '<span class="kpi-note">' + deltaBadge(perMonthNow, perMonthBefore) + '</span></div>' +
+      '<div class="kpi"><span class="kpi-label">Transactions</span>' +
+        '<span class="kpi-value">' + current.length + '</span>' +
+        '<span class="kpi-note">' + (prior.length ? prior.length + ' prior' : '') + '</span></div>'
+  }
+
+  const series = currentMonths.map((month) => ({
+    month: month,
+    cents: spendOf(pickMonths(lines, [month])),
+  }))
+  el('brandBars').innerHTML = subjectChart(series)
+  el('rangeLabel').textContent = 'Last ' + rangeMonths + ' months'
+
+  // What moved: the last three months against the three before them.
+  const recentMonths = currentMonths.slice(-3)
+  const earlierMonths = currentMonths.slice(-6, -3)
+  const recent = pickMonths(lines, recentMonths)
+  const earlier = pickMonths(lines, earlierMonths)
+  const recentSpend = spendOf(recent)
+  const earlierSpend = spendOf(earlier)
+  const change = recentSpend - earlierSpend
+  const recentQuantity = quantityOf(recent)
+  const earlierQuantity = quantityOf(earlier)
+
+  el('whatMovedDelta').textContent = signedMoney(change) + ' vs the 3 months before'
+
+  if (recentQuantity.quantity > 0 && recentQuantity.unit !== '' && earlierQuantity.quantity > 0) {
+    const priceNow = recentSpend / recentQuantity.quantity
+    const priceBefore = earlierSpend / earlierQuantity.quantity
+    el('whatMoved').innerHTML =
+      whatRow('Price per ' + recentQuantity.unit, (priceNow - priceBefore) * recentQuantity.quantity) +
+      whatRow('Quantity purchased', (recentQuantity.quantity - earlierQuantity.quantity) * priceBefore) +
+      whatRow('Change in spend', change, true) +
+      '<p class="what-note">Price × quantity, the last 3 months against the 3 before.</p>'
+  } else {
+    const byCategory = (list) => {
+      const map = new Map()
+      for (const line of list) {
+        const key = (line.categoryNames && line.categoryNames[0]) || line.category
+        map.set(key, (map.get(key) || 0) - line.amountCents)
+      }
+      return map
+    }
+    const before = byCategory(earlier)
+    const now = byCategory(recent)
+    const names = new Set([...before.keys(), ...now.keys()])
+    const moves = [...names]
+      .map((key) => ({ name: key, delta: (now.get(key) || 0) - (before.get(key) || 0) }))
+      .filter((move) => move.delta !== 0)
+      .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+      .slice(0, 3)
+
+    el('whatMoved').innerHTML =
+      (moves.length === 0 ? '' : moves.map((move) => whatRow(move.name, move.delta)).join('')) +
+      whatRow('Change in spend', change, true)
+  }
+
+  el('brand-cat-title').textContent = kind === 'category' ? 'By merchant' : 'By category'
 
   const byCategory = new Map()
   for (const line of lines) {
-    const key = (line.categoryNames && line.categoryNames[0]) || line.category || 'Uncategorized'
+    const key = kind === 'category'
+      ? (line.merchant || 'Unknown')
+      : ((line.categoryNames && line.categoryNames[0]) || line.category || 'Uncategorized')
     byCategory.set(key, (byCategory.get(key) || 0) + Math.abs(line.amountCents))
   }
   el('brandCategories').innerHTML = [...byCategory.entries()]
@@ -677,6 +858,8 @@ el('next').addEventListener('click', () => {
   if (index < model.months.length - 1) { index += 1; drillPath = null; render() }
 })
 el('brandBack').addEventListener('click', () => { window.location.hash = '' })
+el('range6').addEventListener('click', () => { rangeMonths = 6; render() })
+el('range12').addEventListener('click', () => { rangeMonths = 12; render() })
 window.addEventListener('hashchange', render)
 el('detailClose').addEventListener('click', closeDetail)
 el('detail').addEventListener('click', (event) => {

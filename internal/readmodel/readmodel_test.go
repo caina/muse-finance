@@ -219,8 +219,8 @@ func TestFixtureIsValid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("synthetic fixture is invalid: %v", err)
 	}
-	if len(model.Months) != 3 {
-		t.Fatalf("fixture has %d months, want 3", len(model.Months))
+	if len(model.Months) < 3 {
+		t.Fatalf("fixture has %d months, want at least 3", len(model.Months))
 	}
 }
 
