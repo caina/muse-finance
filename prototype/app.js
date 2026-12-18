@@ -619,6 +619,36 @@ function renderCategoriesPage() {
 
   const rows = [...totals.entries()].filter(([, cents]) => cents > 0).sort((a, b) => b[1] - a[1])
 
+  // The latest month against the one before it, per category, so the year list
+  // says whether the category is running hotter or colder right now.
+  const yearMonths = months.filter((month) => month.month.startsWith(categoriesYear))
+  const latest = yearMonths[yearMonths.length - 1] || months[months.length - 1]
+  const latestIndex = months.indexOf(latest)
+  const previous = latestIndex > 0 ? months[latestIndex - 1] : null
+  const totalsOf = (month) => {
+    const map = new Map()
+    for (const expense of (month && month.expenses) || []) {
+      const key = expense.category || 'uncategorized'
+      map.set(key, (map.get(key) || 0) - expense.amountCents)
+    }
+    return map
+  }
+  const thisMonth = totalsOf(latest)
+  const lastMonth = totalsOf(previous)
+  const previousLabel = previous === null ? '' : monthLabel(previous.month).split(' ')[0].slice(0, 3)
+
+  const monthChange = (slug) => {
+    const nowCents = thisMonth.get(slug) || 0
+    const beforeCents = lastMonth.get(slug) || 0
+    if (nowCents === 0 && beforeCents === 0) return ''
+    if (beforeCents <= 0) return nowCents > 0 ? ' · new this month' : ''
+    const percent = ((nowCents - beforeCents) / beforeCents) * 100
+    const tone = percent > 0 ? 'up' : percent < 0 ? 'down' : ''
+    const sign = percent > 0 ? '+' : percent < 0 ? '−' : ''
+    return ' · <span class="delta ' + tone + '">' + sign + Math.abs(percent).toFixed(1) + '%</span> vs ' +
+      esc(previousLabel)
+  }
+
   el('categoriesHero').innerHTML =
     '<p class="brand-total-label">' + esc(categoriesYear) + ' spending</p>' +
     '<p class="brand-total">' + esc(money(yearTotal, true)) + '</p>' +
@@ -632,7 +662,7 @@ function renderCategoriesPage() {
       '<span>' +
         '<span class="name">' + esc(names.get(slug) || slug) + '</span>' +
         '<span class="sub">' + (counts.get(slug) || 0) + ' transactions · ' +
-          ((cents / yearTotal) * 100).toFixed(1) + '%</span>' +
+          ((cents / yearTotal) * 100).toFixed(1) + '%' + monthChange(slug) + '</span>' +
       '</span>' +
       '<span class="amt">' + esc(money(cents, true)) + '</span>' +
       '<span class="chev">›</span>' +

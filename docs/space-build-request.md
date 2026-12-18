@@ -373,6 +373,11 @@ in the Transactions list's style:
 - **All categories**: one row per root category for the year — round colour
   dot, category name in white semibold, "N transactions · share" muted
   beneath, the year's amount on the right, a chevron. Ordered by spend.
+- **Month over month**: each row also says whether that category spends more
+  or less than the month before (the latest month of the selected year
+  against the one before it): `+9.4% vs Feb` in red when it rose, `−4.1% vs
+  Feb` in green when it fell, `new this month` when the earlier month had
+  nothing in it.
 - Tapping a row opens that category's page (trends and transactions, the
   section above). Back returns here, back again to the dashboard.
 
