@@ -117,3 +117,8 @@ in the build request, not after the fact.
   would put Drive credentials inside the Space.
 - **No file upload of the ledger.** The pipeline runs on the machine; only
   the JSON crosses.
+
+Categorisation rule (owner, 2026-12-18): Volksbank cash withdrawals are
+`pocket-money`, never fees. Markers: Buchungstext `Auszahlung girocard`,
+bank category `Bargeldauszahlungen`, description containing `girocard GA`,
+or counterparty `VOLKSBANK BRAWO EG` on the N26 statement (owner cache rule).
