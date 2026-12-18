@@ -383,3 +383,18 @@ in the Transactions list's style:
 
 No new field: the rows are the months the Space holds, grouped by
 `expenses[].category` and year.
+
+## Watched categories (2026-12-18)
+
+Under Spending by category the dashboard carries a **Watching** card: three
+boxes for the categories the owner watches — initially **Fuel**, **Groceries**
+and **Shopping** — each comparing this month with the last.
+
+- Box: the category name in the small uppercase label, this month's spend as
+  the value, then the change — `+14.3% · +8 € vs Feb` in red when it rose,
+  green when it fell, `new this month` when the earlier month had nothing.
+- Tapping a box opens that category's page (trends and transactions).
+- The watched list is a Space setting, not ledger data; initial value
+  `fuel`, `groceries`, `shopping`. A watched slug with no line in the month
+  is left out.
+- The month selector moves the comparison.
