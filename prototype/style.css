@@ -171,6 +171,7 @@ body {
   grid-template-areas:
     "summary"
     "chart"
+    "watch"
     "bars"
     "list";
 }
@@ -181,6 +182,26 @@ body {
 .bars { grid-area: bars; }
 .summary { grid-area: summary; }
 .chart { grid-area: chart; }
+.watch { grid-area: watch; }
+
+.watch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+.watch-box {
+  display: block;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.watch-box:active { background: var(--surface); }
+.watch-box .kpi-value { font-size: 1.25rem; }
+.watch-box .kpi-note { margin-top: 2px; }
 
 /* Monthly summary */
 .summary-row {
@@ -820,7 +841,8 @@ body {
     grid-template-columns: minmax(18rem, 22rem) minmax(0, 1.7fr) minmax(0, 1fr);
     grid-template-areas:
       "list bars summary"
-      "list chart chart";
+      "list chart chart"
+      "list watch watch";
     align-items: start;
   }
 

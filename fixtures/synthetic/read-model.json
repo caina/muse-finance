@@ -12,8 +12,8 @@
     {
       "month": "2025-10",
       "inCents": 320000,
-      "outCents": -138360,
-      "netCents": 181640,
+      "outCents": -143160,
+      "netCents": 176840,
       "categories": [
         {
           "slug": "rent",
@@ -47,29 +47,46 @@
         {
           "slug": "food-drink",
           "name": "Food & Drink",
-          "cents": -7900,
+          "cents": -7000,
           "children": [
             {
               "slug": "groceries",
               "name": "Groceries",
-              "cents": -7900,
+              "cents": -7000,
               "children": [
                 {
                   "slug": "dairy",
                   "name": "Dairy",
-                  "cents": -3400
+                  "cents": -3000
                 },
                 {
                   "slug": "beer",
                   "name": "Beer",
-                  "cents": -3000
+                  "cents": -2600
                 },
                 {
                   "slug": "groceries",
                   "name": "Groceries",
-                  "cents": -1500
+                  "cents": -1400
                 }
               ]
+            }
+          ]
+        },
+        {
+          "slug": "shopping",
+          "name": "Shopping",
+          "cents": -5700,
+          "children": [
+            {
+              "slug": "clothes",
+              "name": "Clothes",
+              "cents": -4200
+            },
+            {
+              "slug": "electronics",
+              "name": "Electronics",
+              "cents": -1500
             }
           ]
         },
@@ -118,10 +135,10 @@
           "note": "MILK",
           "quantity": "2.000",
           "unit": "l",
-          "unitPriceCents": 1700,
+          "unitPriceCents": 1500,
           "origin": "penny",
           "brand": "DairyCo",
-          "amountCents": -3400
+          "amountCents": -3000
         },
         {
           "txnId": "t0w",
@@ -141,10 +158,10 @@
           "note": "BEER",
           "quantity": "2.000",
           "unit": "l",
-          "unitPriceCents": 1500,
+          "unitPriceCents": 1300,
           "origin": "penny",
           "brand": "BrewCo",
-          "amountCents": -3000
+          "amountCents": -2600
         },
         {
           "txnId": "t0w",
@@ -160,7 +177,7 @@
             "Groceries"
           ],
           "note": "BREAD",
-          "amountCents": -2000
+          "amountCents": -1900
         },
         {
           "txnId": "t0w",
@@ -216,6 +233,38 @@
           "amountCents": -5160
         },
         {
+          "txnId": "t0z",
+          "date": "2025-10-14",
+          "merchant": "Zara",
+          "category": "shopping",
+          "categoryPath": [
+            "shopping",
+            "clothes"
+          ],
+          "categoryNames": [
+            "Shopping",
+            "Clothes"
+          ],
+          "note": "JACKET",
+          "amountCents": -4200
+        },
+        {
+          "txnId": "t0m",
+          "date": "2025-10-17",
+          "merchant": "MediaMarkt",
+          "category": "shopping",
+          "categoryPath": [
+            "shopping",
+            "electronics"
+          ],
+          "categoryNames": [
+            "Shopping",
+            "Electronics"
+          ],
+          "note": "CABLE",
+          "amountCents": -1500
+        },
+        {
           "txnId": "t0c",
           "date": "2025-10-20",
           "merchant": "Cinema",
@@ -241,8 +290,8 @@
     {
       "month": "2025-11",
       "inCents": 320000,
-      "outCents": -138188,
-      "netCents": 181812,
+      "outCents": -143678,
+      "netCents": 176322,
       "categories": [
         {
           "slug": "rent",
@@ -253,35 +302,6 @@
               "slug": "rent",
               "name": "Rent",
               "cents": -120000
-            }
-          ]
-        },
-        {
-          "slug": "food-drink",
-          "name": "Food & Drink",
-          "cents": -7900,
-          "children": [
-            {
-              "slug": "groceries",
-              "name": "Groceries",
-              "cents": -7900,
-              "children": [
-                {
-                  "slug": "dairy",
-                  "name": "Dairy",
-                  "cents": -3400
-                },
-                {
-                  "slug": "beer",
-                  "name": "Beer",
-                  "cents": -3000
-                },
-                {
-                  "slug": "groceries",
-                  "name": "Groceries",
-                  "cents": -1500
-                }
-              ]
             }
           ]
         },
@@ -299,6 +319,52 @@
               "slug": "public-transport",
               "name": "Public Transport",
               "cents": -2900
+            }
+          ]
+        },
+        {
+          "slug": "food-drink",
+          "name": "Food & Drink",
+          "cents": -7190,
+          "children": [
+            {
+              "slug": "groceries",
+              "name": "Groceries",
+              "cents": -7190,
+              "children": [
+                {
+                  "slug": "dairy",
+                  "name": "Dairy",
+                  "cents": -3100
+                },
+                {
+                  "slug": "beer",
+                  "name": "Beer",
+                  "cents": -2750
+                },
+                {
+                  "slug": "groceries",
+                  "name": "Groceries",
+                  "cents": -1340
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "slug": "shopping",
+          "name": "Shopping",
+          "cents": -6200,
+          "children": [
+            {
+              "slug": "clothes",
+              "name": "Clothes",
+              "cents": -4500
+            },
+            {
+              "slug": "electronics",
+              "name": "Electronics",
+              "cents": -1700
             }
           ]
         },
@@ -347,10 +413,10 @@
           "note": "MILK",
           "quantity": "2.000",
           "unit": "l",
-          "unitPriceCents": 1700,
+          "unitPriceCents": 1500,
           "origin": "penny",
           "brand": "DairyCo",
-          "amountCents": -3400
+          "amountCents": -3100
         },
         {
           "txnId": "t1w",
@@ -370,10 +436,10 @@
           "note": "BEER",
           "quantity": "2.000",
           "unit": "l",
-          "unitPriceCents": 1500,
+          "unitPriceCents": 1300,
           "origin": "penny",
           "brand": "BrewCo",
-          "amountCents": -3000
+          "amountCents": -2750
         },
         {
           "txnId": "t1w",
@@ -389,7 +455,7 @@
             "Groceries"
           ],
           "note": "BREAD",
-          "amountCents": -2000
+          "amountCents": -1840
         },
         {
           "txnId": "t1w",
@@ -445,6 +511,38 @@
           "amountCents": -4988
         },
         {
+          "txnId": "t1z",
+          "date": "2025-11-14",
+          "merchant": "Zara",
+          "category": "shopping",
+          "categoryPath": [
+            "shopping",
+            "clothes"
+          ],
+          "categoryNames": [
+            "Shopping",
+            "Clothes"
+          ],
+          "note": "JACKET",
+          "amountCents": -4500
+        },
+        {
+          "txnId": "t1m",
+          "date": "2025-11-17",
+          "merchant": "MediaMarkt",
+          "category": "shopping",
+          "categoryPath": [
+            "shopping",
+            "electronics"
+          ],
+          "categoryNames": [
+            "Shopping",
+            "Electronics"
+          ],
+          "note": "CABLE",
+          "amountCents": -1700
+        },
+        {
           "txnId": "t1c",
           "date": "2025-11-20",
           "merchant": "Cinema",
@@ -470,8 +568,8 @@
     {
       "month": "2025-12",
       "inCents": 320000,
-      "outCents": -138896,
-      "netCents": 181104,
+      "outCents": -145076,
+      "netCents": 174924,
       "categories": [
         {
           "slug": "rent",
@@ -505,29 +603,46 @@
         {
           "slug": "food-drink",
           "name": "Food & Drink",
-          "cents": -7900,
+          "cents": -7380,
           "children": [
             {
               "slug": "groceries",
               "name": "Groceries",
-              "cents": -7900,
+              "cents": -7380,
               "children": [
                 {
                   "slug": "dairy",
                   "name": "Dairy",
-                  "cents": -3400
+                  "cents": -3200
                 },
                 {
                   "slug": "beer",
                   "name": "Beer",
-                  "cents": -3000
+                  "cents": -2900
                 },
                 {
                   "slug": "groceries",
                   "name": "Groceries",
-                  "cents": -1500
+                  "cents": -1280
                 }
               ]
+            }
+          ]
+        },
+        {
+          "slug": "shopping",
+          "name": "Shopping",
+          "cents": -6700,
+          "children": [
+            {
+              "slug": "clothes",
+              "name": "Clothes",
+              "cents": -4800
+            },
+            {
+              "slug": "electronics",
+              "name": "Electronics",
+              "cents": -1900
             }
           ]
         },
@@ -576,10 +691,10 @@
           "note": "MILK",
           "quantity": "2.000",
           "unit": "l",
-          "unitPriceCents": 1700,
+          "unitPriceCents": 1500,
           "origin": "penny",
           "brand": "DairyCo",
-          "amountCents": -3400
+          "amountCents": -3200
         },
         {
           "txnId": "t2w",
@@ -599,10 +714,10 @@
           "note": "BEER",
           "quantity": "2.000",
           "unit": "l",
-          "unitPriceCents": 1500,
+          "unitPriceCents": 1300,
           "origin": "penny",
           "brand": "BrewCo",
-          "amountCents": -3000
+          "amountCents": -2900
         },
         {
           "txnId": "t2w",
@@ -618,7 +733,7 @@
             "Groceries"
           ],
           "note": "BREAD",
-          "amountCents": -2000
+          "amountCents": -1780
         },
         {
           "txnId": "t2w",
@@ -674,6 +789,38 @@
           "amountCents": -5696
         },
         {
+          "txnId": "t2z",
+          "date": "2025-12-14",
+          "merchant": "Zara",
+          "category": "shopping",
+          "categoryPath": [
+            "shopping",
+            "clothes"
+          ],
+          "categoryNames": [
+            "Shopping",
+            "Clothes"
+          ],
+          "note": "JACKET",
+          "amountCents": -4800
+        },
+        {
+          "txnId": "t2m",
+          "date": "2025-12-17",
+          "merchant": "MediaMarkt",
+          "category": "shopping",
+          "categoryPath": [
+            "shopping",
+            "electronics"
+          ],
+          "categoryNames": [
+            "Shopping",
+            "Electronics"
+          ],
+          "note": "CABLE",
+          "amountCents": -1900
+        },
+        {
           "txnId": "t2c",
           "date": "2025-12-20",
           "merchant": "Cinema",
@@ -699,8 +846,8 @@
     {
       "month": "2026-01",
       "inCents": 320000,
-      "outCents": -139043,
-      "netCents": 180957,
+      "outCents": -145913,
+      "netCents": 174087,
       "categories": [
         {
           "slug": "rent",
@@ -734,29 +881,46 @@
         {
           "slug": "food-drink",
           "name": "Food & Drink",
-          "cents": -7900,
+          "cents": -7570,
           "children": [
             {
               "slug": "groceries",
               "name": "Groceries",
-              "cents": -7900,
+              "cents": -7570,
               "children": [
                 {
                   "slug": "dairy",
                   "name": "Dairy",
-                  "cents": -3400
+                  "cents": -3300
                 },
                 {
                   "slug": "beer",
                   "name": "Beer",
-                  "cents": -3000
+                  "cents": -3050
                 },
                 {
                   "slug": "groceries",
                   "name": "Groceries",
-                  "cents": -1500
+                  "cents": -1220
                 }
               ]
+            }
+          ]
+        },
+        {
+          "slug": "shopping",
+          "name": "Shopping",
+          "cents": -7200,
+          "children": [
+            {
+              "slug": "clothes",
+              "name": "Clothes",
+              "cents": -5100
+            },
+            {
+              "slug": "electronics",
+              "name": "Electronics",
+              "cents": -2100
             }
           ]
         },
@@ -805,10 +969,10 @@
           "note": "MILK",
           "quantity": "2.000",
           "unit": "l",
-          "unitPriceCents": 1700,
+          "unitPriceCents": 1500,
           "origin": "penny",
           "brand": "DairyCo",
-          "amountCents": -3400
+          "amountCents": -3300
         },
         {
           "txnId": "t3w",
@@ -828,10 +992,10 @@
           "note": "BEER",
           "quantity": "2.000",
           "unit": "l",
-          "unitPriceCents": 1500,
+          "unitPriceCents": 1300,
           "origin": "penny",
           "brand": "BrewCo",
-          "amountCents": -3000
+          "amountCents": -3050
         },
         {
           "txnId": "t3w",
@@ -847,7 +1011,7 @@
             "Groceries"
           ],
           "note": "BREAD",
-          "amountCents": -2000
+          "amountCents": -1720
         },
         {
           "txnId": "t3w",
@@ -903,6 +1067,38 @@
           "amountCents": -5843
         },
         {
+          "txnId": "t3z",
+          "date": "2026-01-14",
+          "merchant": "Zara",
+          "category": "shopping",
+          "categoryPath": [
+            "shopping",
+            "clothes"
+          ],
+          "categoryNames": [
+            "Shopping",
+            "Clothes"
+          ],
+          "note": "JACKET",
+          "amountCents": -5100
+        },
+        {
+          "txnId": "t3m",
+          "date": "2026-01-17",
+          "merchant": "MediaMarkt",
+          "category": "shopping",
+          "categoryPath": [
+            "shopping",
+            "electronics"
+          ],
+          "categoryNames": [
+            "Shopping",
+            "Electronics"
+          ],
+          "note": "CABLE",
+          "amountCents": -2100
+        },
+        {
           "txnId": "t3c",
           "date": "2026-01-20",
           "merchant": "Cinema",
@@ -928,8 +1124,8 @@
     {
       "month": "2026-02",
       "inCents": 320000,
-      "outCents": -138726,
-      "netCents": 181274,
+      "outCents": -146286,
+      "netCents": 173714,
       "categories": [
         {
           "slug": "rent",
@@ -963,12 +1159,12 @@
         {
           "slug": "food-drink",
           "name": "Food & Drink",
-          "cents": -7900,
+          "cents": -7760,
           "children": [
             {
               "slug": "groceries",
               "name": "Groceries",
-              "cents": -7900,
+              "cents": -7760,
               "children": [
                 {
                   "slug": "dairy",
@@ -978,14 +1174,31 @@
                 {
                   "slug": "beer",
                   "name": "Beer",
-                  "cents": -3000
+                  "cents": -3200
                 },
                 {
                   "slug": "groceries",
                   "name": "Groceries",
-                  "cents": -1500
+                  "cents": -1160
                 }
               ]
+            }
+          ]
+        },
+        {
+          "slug": "shopping",
+          "name": "Shopping",
+          "cents": -7700,
+          "children": [
+            {
+              "slug": "clothes",
+              "name": "Clothes",
+              "cents": -5400
+            },
+            {
+              "slug": "electronics",
+              "name": "Electronics",
+              "cents": -2300
             }
           ]
         },
@@ -1034,7 +1247,7 @@
           "note": "MILK",
           "quantity": "2.000",
           "unit": "l",
-          "unitPriceCents": 1700,
+          "unitPriceCents": 1500,
           "origin": "penny",
           "brand": "DairyCo",
           "amountCents": -3400
@@ -1057,10 +1270,10 @@
           "note": "BEER",
           "quantity": "2.000",
           "unit": "l",
-          "unitPriceCents": 1500,
+          "unitPriceCents": 1300,
           "origin": "penny",
           "brand": "BrewCo",
-          "amountCents": -3000
+          "amountCents": -3200
         },
         {
           "txnId": "t4w",
@@ -1076,7 +1289,7 @@
             "Groceries"
           ],
           "note": "BREAD",
-          "amountCents": -2000
+          "amountCents": -1660
         },
         {
           "txnId": "t4w",
@@ -1132,6 +1345,38 @@
           "amountCents": -5526
         },
         {
+          "txnId": "t4z",
+          "date": "2026-02-14",
+          "merchant": "Zara",
+          "category": "shopping",
+          "categoryPath": [
+            "shopping",
+            "clothes"
+          ],
+          "categoryNames": [
+            "Shopping",
+            "Clothes"
+          ],
+          "note": "JACKET",
+          "amountCents": -5400
+        },
+        {
+          "txnId": "t4m",
+          "date": "2026-02-17",
+          "merchant": "MediaMarkt",
+          "category": "shopping",
+          "categoryPath": [
+            "shopping",
+            "electronics"
+          ],
+          "categoryNames": [
+            "Shopping",
+            "Electronics"
+          ],
+          "note": "CABLE",
+          "amountCents": -2300
+        },
+        {
           "txnId": "t4c",
           "date": "2026-02-20",
           "merchant": "Cinema",
@@ -1157,8 +1402,8 @@
     {
       "month": "2026-03",
       "inCents": 320000,
-      "outCents": -139514,
-      "netCents": 180486,
+      "outCents": -147764,
+      "netCents": 172236,
       "categories": [
         {
           "slug": "rent",
@@ -1190,29 +1435,46 @@
           ]
         },
         {
+          "slug": "shopping",
+          "name": "Shopping",
+          "cents": -8200,
+          "children": [
+            {
+              "slug": "clothes",
+              "name": "Clothes",
+              "cents": -5700
+            },
+            {
+              "slug": "electronics",
+              "name": "Electronics",
+              "cents": -2500
+            }
+          ]
+        },
+        {
           "slug": "food-drink",
           "name": "Food & Drink",
-          "cents": -7900,
+          "cents": -7950,
           "children": [
             {
               "slug": "groceries",
               "name": "Groceries",
-              "cents": -7900,
+              "cents": -7950,
               "children": [
                 {
                   "slug": "dairy",
                   "name": "Dairy",
-                  "cents": -3400
+                  "cents": -3500
                 },
                 {
                   "slug": "beer",
                   "name": "Beer",
-                  "cents": -3000
+                  "cents": -3350
                 },
                 {
                   "slug": "groceries",
                   "name": "Groceries",
-                  "cents": -1500
+                  "cents": -1100
                 }
               ]
             }
@@ -1263,10 +1525,10 @@
           "note": "MILK",
           "quantity": "2.000",
           "unit": "l",
-          "unitPriceCents": 1700,
+          "unitPriceCents": 1500,
           "origin": "penny",
           "brand": "DairyCo",
-          "amountCents": -3400
+          "amountCents": -3500
         },
         {
           "txnId": "t5w",
@@ -1286,10 +1548,10 @@
           "note": "BEER",
           "quantity": "2.000",
           "unit": "l",
-          "unitPriceCents": 1500,
+          "unitPriceCents": 1300,
           "origin": "penny",
           "brand": "BrewCo",
-          "amountCents": -3000
+          "amountCents": -3350
         },
         {
           "txnId": "t5w",
@@ -1305,7 +1567,7 @@
             "Groceries"
           ],
           "note": "BREAD",
-          "amountCents": -2000
+          "amountCents": -1600
         },
         {
           "txnId": "t5w",
@@ -1359,6 +1621,38 @@
           "unitPriceCents": 183,
           "origin": "bank",
           "amountCents": -6314
+        },
+        {
+          "txnId": "t5z",
+          "date": "2026-03-14",
+          "merchant": "Zara",
+          "category": "shopping",
+          "categoryPath": [
+            "shopping",
+            "clothes"
+          ],
+          "categoryNames": [
+            "Shopping",
+            "Clothes"
+          ],
+          "note": "JACKET",
+          "amountCents": -5700
+        },
+        {
+          "txnId": "t5m",
+          "date": "2026-03-17",
+          "merchant": "MediaMarkt",
+          "category": "shopping",
+          "categoryPath": [
+            "shopping",
+            "electronics"
+          ],
+          "categoryNames": [
+            "Shopping",
+            "Electronics"
+          ],
+          "note": "CABLE",
+          "amountCents": -2500
         },
         {
           "txnId": "t5c",

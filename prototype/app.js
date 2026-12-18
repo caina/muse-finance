@@ -33,6 +33,9 @@ let index = 0
 let drillPath = null
 let rangeMonths = 6
 
+// The categories the owner watches. A Space setting, not ledger data.
+const WATCHED = ['fuel', 'groceries', 'shopping']
+
 const money = (cents, exact) => (exact ? fmtExact : fmtRound).format(cents / 100)
 
 function esc(value) {
@@ -281,6 +284,63 @@ function renderCategory(month) {
     })
   })
   body.querySelectorAll('[data-category]').forEach((button) => {
+    button.addEventListener('click', () => openSubject('category', button.dataset.category))
+  })
+}
+
+// ---- watching: this month against last, per watched category ---------------
+
+function findCategory(month, slug) {
+  const walk = (nodes, path) => {
+    for (const node of nodes || []) {
+      const here = path.concat([node.slug])
+      if (node.slug === slug) return { node: node, path: here }
+      const found = walk(node.children, here)
+      if (found !== null) return found
+    }
+    return null
+  }
+  return walk(month.categories || [], [])
+}
+
+function renderWatch() {
+  const month = model.months[index]
+  const previous = index > 0 ? model.months[index - 1] : null
+
+  const boxes = WATCHED.map((slug) => {
+    const now = findCategory(month, slug)
+    const before = previous === null ? null : findCategory(previous, slug)
+    if (now === null && before === null) return ''
+
+    const nowCents = now === null ? 0 : Math.abs(now.node.cents)
+    const beforeCents = before === null ? 0 : Math.abs(before.node.cents)
+    const name = now === null ? before.node.name : now.node.name
+    const categoryPath = (now === null ? before : now).path.join('/')
+
+    let note = ''
+    if (beforeCents > 0) {
+      const diff = nowCents - beforeCents
+      const percent = (diff / beforeCents) * 100
+      const tone = diff > 0 ? 'up' : diff < 0 ? 'down' : ''
+      const sign = diff > 0 ? '+' : diff < 0 ? '−' : ''
+      note = '<span class="delta ' + tone + '">' + sign + Math.abs(percent).toFixed(1) + '%</span> · ' +
+        esc(signedMoney(diff)) + ' vs ' + esc(monthLabel(previous.month).split(' ')[0].slice(0, 3))
+    } else if (nowCents > 0) {
+      note = 'new this month'
+    }
+
+    return '<button class="kpi watch-box" type="button" data-category="' + esc(categoryPath) + '">' +
+      '<span class="kpi-label">' + esc(name) + '</span>' +
+      '<span class="kpi-value">' + esc(money(nowCents, false)) + '</span>' +
+      '<span class="kpi-note">' + note + '</span>' +
+    '</button>'
+  }).filter(Boolean).join('')
+
+  el('watch').innerHTML = boxes === ''
+    ? '<p class="empty">No watched categories this month</p>'
+    : boxes
+
+  el('watch').querySelectorAll('[data-category]').forEach((button) => {
     button.addEventListener('click', () => openSubject('category', button.dataset.category))
   })
 }
@@ -948,6 +1008,7 @@ function render() {
   el('next').disabled = index === model.months.length - 1
 
   renderSummary(month)
+  renderWatch()
   renderCategory(month)
   renderBars()
   renderTransactions(month)
