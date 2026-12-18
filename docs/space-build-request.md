@@ -360,3 +360,21 @@ Above the category split, the page shows:
 
 No new field: `quantity`, `unit` and `unitPriceCents` already sit on the
 lines, and a subject without quantities falls back to the non-quantity cards.
+
+## Category year view behind Details (2026-12-18)
+
+The Spending by category card gets a **Details ›** button in its header's
+right corner (beside the description). It opens a year view of every category,
+in the Transactions list's style:
+
+- Header: back control, "Categories" kicker, "Spending by category", and a
+  year switch (the years the Space holds, latest selected).
+- Hero: the year's spending, its transaction count and category count.
+- **All categories**: one row per root category for the year — round colour
+  dot, category name in white semibold, "N transactions · share" muted
+  beneath, the year's amount on the right, a chevron. Ordered by spend.
+- Tapping a row opens that category's page (trends and transactions, the
+  section above). Back returns here, back again to the dashboard.
+
+No new field: the rows are the months the Space holds, grouped by
+`expenses[].category` and year.
