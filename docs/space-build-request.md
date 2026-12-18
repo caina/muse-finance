@@ -306,3 +306,26 @@ transaction show the item note and deepest category name instead of only
 the root category, so "Amazon / Shopping" becomes the product and
 "Shopping › Household". Detail is insight: show everything the read model
 carries, hide nothing behind hover.
+
+## Brand page (2026-12-18)
+
+A brand on a transaction line opens a page of its own: all-time spending for
+that brand, across every month the Space holds.
+
+- **Entry**: the brand in the transaction detail is a link (dotted underline,
+  brand violet). Tapping it opens the brand page; a back control and the
+  browser's back button return to the dashboard.
+- **Header**: back control, a small "Brand" kicker, the brand name.
+- **Hero**: the all-time total, then one line: transaction count, first →
+  last month, and the average per month over the months the brand appears.
+- **Spending by month**: one violet bar per month, the last twelve the Space
+  holds, month labels beneath — same chart language as the dashboard.
+- **By category**: the root categories the brand's lines sit in, ordered by
+  spend, with amount and share.
+- **Transactions**: every line of that brand, newest first, with date, note,
+  merchant and amount; a refund keeps its `+` and green.
+- **Data**: no new field. `expenses[].brand` and `expenses[].categoryNames`
+  are already in the read model, so the page aggregates the months the Space
+  holds client-side. All-time is bounded by what has been pushed; the
+  freshness footer travels to the brand page unchanged.
+- **Empty**: a brand with no lines shows "No expenses for this brand yet".

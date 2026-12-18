@@ -14,6 +14,7 @@
       from <code>docs/space-build-request.md</code> — this page is not deployed.
     </p>
 
+    <div id="dashboard">
     <header class="head">
       <div class="head-text">
         <p id="headNote" class="head-note" aria-live="polite">—</p>
@@ -65,6 +66,44 @@
         <div class="card-body" id="categoryBody"></div>
       </section>
     </div>
+
+    </div>
+
+    <section id="brandPage" class="brand" hidden>
+      <header class="brand-head">
+        <button id="brandBack" class="drill-back" type="button" aria-label="Back to the dashboard">‹</button>
+        <div>
+          <p class="brand-kicker">Brand</p>
+          <h1 id="brandName" class="brand-title"></h1>
+        </div>
+      </header>
+
+      <section class="card brand-hero" id="brandHero"></section>
+
+      <section class="card" aria-labelledby="brand-bars-title">
+        <header class="card-head">
+          <h2 id="brand-bars-title" class="card-title">Spending by month</h2>
+          <p class="card-desc">All time</p>
+        </header>
+        <div class="card-body"><div id="brandBars"></div></div>
+      </section>
+
+      <section class="card" aria-labelledby="brand-cat-title">
+        <header class="card-head">
+          <h2 id="brand-cat-title" class="card-title">By category</h2>
+          <p class="card-desc">Where it sits</p>
+        </header>
+        <div class="card-body"><div id="brandCategories"></div></div>
+      </section>
+
+      <section class="card" aria-labelledby="brand-txn-title">
+        <header class="card-head">
+          <h2 id="brand-txn-title" class="card-title">Transactions</h2>
+          <p id="brandCount" class="card-desc"></p>
+        </header>
+        <div class="card-body"><div id="brandTxns"></div></div>
+      </section>
+    </section>
 
     <div id="detail" class="modal" hidden>
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="detail-title">
