@@ -61,13 +61,37 @@
       <section class="card chart" aria-labelledby="chart-title">
         <header class="card-head">
           <h2 id="chart-title" class="card-title">Spending by category</h2>
-          <p class="card-desc">Top level, rolled up</p>
+          <div class="card-head-side">
+            <p class="card-desc">Top level, rolled up</p>
+            <button id="categoryDetails" class="link-btn" type="button">Details ›</button>
+          </div>
         </header>
         <div class="card-body" id="categoryBody"></div>
       </section>
     </div>
 
     </div>
+
+    <section id="categoriesPage" class="brand" hidden>
+      <header class="brand-head">
+        <button id="categoriesBack" class="drill-back" type="button" aria-label="Back to the dashboard">‹</button>
+        <div>
+          <p class="brand-kicker">Categories</p>
+          <h1 class="brand-title">Spending by category</h1>
+        </div>
+        <div id="yearSwitch" class="range" role="group" aria-label="Year"></div>
+      </header>
+
+      <section class="card brand-hero" id="categoriesHero"></section>
+
+      <section class="card" aria-labelledby="categories-list-title">
+        <header class="card-head">
+          <h2 id="categories-list-title" class="card-title">All categories</h2>
+          <p id="categoriesCount" class="card-desc"></p>
+        </header>
+        <div class="card-body"><div id="categoriesList"></div></div>
+      </section>
+    </section>
 
     <section id="brandPage" class="brand" hidden>
       <header class="brand-head">

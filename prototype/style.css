@@ -710,6 +710,20 @@ body {
 .what-row.total .name { color: var(--ink); font-weight: 500; }
 .what-note { margin: 8px 0 0; color: var(--ink-faint); font-size: 0.72rem; line-height: 1.45; }
 
+.card-head-side { display: flex; align-items: baseline; gap: 12px; }
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-2);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.link-btn:hover { color: var(--ink); }
+
 .brand-link {
   padding: 0;
   border: 0;
@@ -722,6 +736,32 @@ body {
 }
 
 .brand-link:hover { color: var(--ink); }
+
+.cat-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto 14px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cat-row:last-child { border-bottom: 0; }
+.cat-row:active { background: var(--surface-raised); }
+
+.cat-row .sw { width: 10px; height: 10px; border-radius: 50%; }
+.cat-row .name { font-weight: 600; font-size: 0.875rem; }
+.cat-row .sub { display: block; color: var(--ink-muted); font-size: 0.72rem; }
+.cat-row .amt { font-weight: 500; font-size: 0.875rem; }
+.cat-row .chev { color: var(--ink-faint); }
 
 .brand-cat {
   display: grid;

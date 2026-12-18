@@ -441,6 +441,7 @@ function closeDetail() {
 // The subject page (brand or merchant) is a hash route, so the browser's back
 // button returns to the dashboard and a subject can be linked directly.
 function readSubjectHash() {
+  if (window.location.hash === '#categories') return { kind: 'categories' }
   const match = /^#(brand|merchant|category)=(.+)$/.exec(window.location.hash)
   return match === null ? null : { kind: match[1], name: decodeURIComponent(match[2]) }
 }
@@ -575,6 +576,71 @@ function subjectChart(series) {
       '<path class="brand-line" d="' + line + '"></path>' +
       dots +
     '</svg></div>'
+}
+
+let categoriesYear = null
+
+// The year view behind the Details button: every root category as a row, the
+// way the Transactions list looks, each opening its own page.
+function renderCategoriesPage() {
+  const months = model.months
+  const years = [...new Set(months.map((month) => month.month.slice(0, 4)))].sort()
+  if (categoriesYear === null || !years.includes(categoriesYear)) {
+    categoriesYear = years[years.length - 1]
+  }
+
+  el('yearSwitch').innerHTML = years.map((y) =>
+    '<button class="range-btn' + (y === categoriesYear ? ' is-active' : '') +
+      '" type="button" data-year="' + y + '">' + y + '</button>').join('')
+  el('yearSwitch').querySelectorAll('[data-year]').forEach((button) => {
+    button.addEventListener('click', () => { categoriesYear = button.dataset.year; render() })
+  })
+
+  const names = new Map()
+  for (const month of months) {
+    for (const category of month.categories || []) names.set(category.slug, category.name)
+  }
+
+  const totals = new Map()
+  const counts = new Map()
+  let yearTotal = 0
+  let yearCount = 0
+
+  for (const month of months) {
+    if (!month.month.startsWith(categoriesYear)) continue
+    for (const expense of month.expenses || []) {
+      const key = expense.category || 'uncategorized'
+      totals.set(key, (totals.get(key) || 0) - expense.amountCents)
+      counts.set(key, (counts.get(key) || 0) + 1)
+      yearTotal -= expense.amountCents
+      yearCount += 1
+    }
+  }
+
+  const rows = [...totals.entries()].filter(([, cents]) => cents > 0).sort((a, b) => b[1] - a[1])
+
+  el('categoriesHero').innerHTML =
+    '<p class="brand-total-label">' + esc(categoriesYear) + ' spending</p>' +
+    '<p class="brand-total">' + esc(money(yearTotal, true)) + '</p>' +
+    '<p class="brand-meta">' + yearCount + (yearCount === 1 ? ' transaction' : ' transactions') +
+      ' · ' + rows.length + (rows.length === 1 ? ' category' : ' categories') + '</p>'
+
+  el('categoriesCount').textContent = rows.length + (rows.length === 1 ? ' category' : ' categories')
+  el('categoriesList').innerHTML = rows.map(([slug, cents], i) =>
+    '<button class="cat-row" type="button" data-category="' + esc(slug) + '">' +
+      '<span class="sw ' + TONES[i % TONES.length] + '"></span>' +
+      '<span>' +
+        '<span class="name">' + esc(names.get(slug) || slug) + '</span>' +
+        '<span class="sub">' + (counts.get(slug) || 0) + ' transactions · ' +
+          ((cents / yearTotal) * 100).toFixed(1) + '%</span>' +
+      '</span>' +
+      '<span class="amt">' + esc(money(cents, true)) + '</span>' +
+      '<span class="chev">›</span>' +
+    '</button>').join('')
+
+  el('categoriesList').querySelectorAll('[data-category]').forEach((button) => {
+    button.addEventListener('click', () => openSubject('category', button.dataset.category))
+  })
 }
 
 function renderSubjectPage(kind, name) {
@@ -826,10 +892,16 @@ function renderFreshness(doc) {
 
 function render() {
   const subject = readSubjectHash()
+  const onYearView = subject !== null && subject.kind === 'categories'
 
   el('dashboard').hidden = subject !== null
-  el('brandPage').hidden = subject === null
+  el('categoriesPage').hidden = !onYearView
+  el('brandPage').hidden = subject === null || onYearView
 
+  if (onYearView) {
+    renderCategoriesPage()
+    return
+  }
   if (subject !== null) {
     renderSubjectPage(subject.kind, subject.name)
     return
@@ -858,6 +930,8 @@ el('next').addEventListener('click', () => {
   if (index < model.months.length - 1) { index += 1; drillPath = null; render() }
 })
 el('brandBack').addEventListener('click', () => { window.location.hash = '' })
+el('categoriesBack').addEventListener('click', () => { window.location.hash = '' })
+el('categoryDetails').addEventListener('click', () => { window.location.hash = 'categories' })
 el('range6').addEventListener('click', () => { rangeMonths = 6; render() })
 el('range12').addEventListener('click', () => { rangeMonths = 12; render() })
 window.addEventListener('hashchange', render)
