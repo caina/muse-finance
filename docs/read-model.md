@@ -155,3 +155,5 @@ never published.
 Expense detail fields (2026-12-17): `categoryNames` (display names matching
 `categoryPath`), `note` (item name from receipt/order), `quantity`, `unit`,
 `unitPriceCents`, `origin` — all optional, present when the ledger knows.
+
+Expense `brand` (2026-12-18): optional, shown in transaction detail.

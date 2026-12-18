@@ -25,6 +25,7 @@ SELECT strftime(t.booked_on, '%Y-%m') AS month,
        e.unit AS unit,
        CAST(round(e.unit_price * 100) AS BIGINT) AS "unitPriceCents",
        e.origin AS origin,
+       e.brand AS brand,
        e.amount_cents AS "amountCents"
 FROM expense e
 JOIN txn t ON t.id = e.txn_id

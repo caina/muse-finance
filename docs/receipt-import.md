@@ -153,3 +153,6 @@ is additive and nullable, so the old app keeps working against the same file.
 
 `fixtures/synthetic/receipt-penny.json` is an invented receipt in this
 format, used by the tests and as the example in the extraction prompt.
+
+
+Item `brand` (2026-12-18): optional product brand, stored on the expense row so spend per brand can be reported. Fill it whenever the receipt/order names a brand; leave empty when unknown, never guess.
