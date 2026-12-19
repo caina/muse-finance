@@ -16,7 +16,7 @@ Providers (researched 2026-12-15, see ../README.md):
   account at build time — first sync is the verification).
 """
 import argparse, base64, csv, fcntl, getpass, hashlib, json, os, re, secrets
-import sqlite3, sys, time, urllib.error, urllib.parse, urllib.request
+import http.client as http_client, sqlite3, sys, time, urllib.error, urllib.parse, urllib.request, uuid
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -33,17 +33,25 @@ class HttpError(RuntimeError):
         super().__init__(f"HTTP {status}: {body[:200]!r}"); self.status = status
 
 def http(method, url, headers=None, body=None, retries=4):
+    # curl transport: urllib dies with IncompleteRead on PENNY's chunked
+    # Cloudflare responses; curl reads them fine (verified 2026-12-19).
+    import subprocess
     delay = 1.0
     for attempt in range(retries + 1):
-        req = urllib.request.Request(url, data=body, method=method, headers=headers or {})
+        cmd = ["curl", "-sS", "-X", method, "--max-time", str(TIMEOUT),
+               "-w", "\n%{http_code}", url]
+        for k, v in (headers or {}).items(): cmd += ["-H", f"{k}: {v}"]
+        if body is not None: cmd += ["--data-binary", "@-"]
         try:
-            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-                return r.status, r.read(), r.headers
-        except urllib.error.HTTPError as e:
-            if e.code in (429, 500, 502, 503, 504) and attempt < retries:
-                wait = float(e.headers.get("Retry-After", delay)); time.sleep(min(wait, 60)); delay *= 2; continue
-            return e.code, e.read(), e.headers
-        except (urllib.error.URLError, TimeoutError):
+            p = subprocess.run(cmd, input=body, capture_output=True, timeout=TIMEOUT + 10)
+            out, _, code = p.stdout.rpartition(b"\n")
+            status = int(code or 0)
+            if status in (429, 500, 502, 503, 504) and attempt < retries:
+                time.sleep(delay); delay *= 2; continue
+            if status == 0 and attempt < retries:
+                time.sleep(delay); delay *= 2; continue
+            return status, out, {}
+        except (subprocess.TimeoutExpired, ValueError):
             if attempt < retries: time.sleep(delay); delay *= 2; continue
             raise
     raise RuntimeError("unreachable")
@@ -145,7 +153,7 @@ class Penny(Provider):
     def _headers(self, creds, accept="application/json"):
         return {"Authorization": f"Bearer {creds['access_token']}", "Accept": accept,
                 "Accept-Language": "de-DE,de;q=0.9", "User-Agent": "PENNY-App/Android",
-                "correlation-id": secrets.token_hex(16)}
+                "correlation-id": str(uuid.uuid4())}
     def list_receipts(self, creds):
         out, page = [], 1
         while True:

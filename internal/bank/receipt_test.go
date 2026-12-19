@@ -30,7 +30,8 @@ func TestMatchReceiptDuplicatesDateWindow(t *testing.T) {
 		{"2026-03-03", true},  // -1 day
 		{"2026-03-04", true},
 		{"2026-03-09", true},  // +5 days
-		{"2026-03-10", false}, // +6 days
+		{"2026-03-14", true},  // +10 days
+		{"2026-03-15", false}, // +11 days
 	}
 	for _, tc := range cases {
 		_, matches := matchReceiptDuplicates(
