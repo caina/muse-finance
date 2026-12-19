@@ -167,3 +167,9 @@ git-ignored; none of them ever enters this repository.
 2. `go test ./...` passes and `prototype/` renders the synthetic fixture.
 3. No new dependency was added without a reason a reader can see.
 4. The plan and docs match what the code now does.
+
+## Operator runbook
+
+`docs/ai-operator-guide.md` is the end-to-end runbook for an AI agent
+operating this project (receipt-first imports, bank statements, PENNY/
+Kaufland sync traps, read-model push, data rules). Read it after this file.

@@ -35,7 +35,7 @@ charge: `finance receipt` splits the bank transaction when it exists and
 otherwise creates a provisional receipt transaction with the item split.
 When the statement is imported later, `finance bank` drops the bank row
 that duplicates a provisional receipt — same amount, booking within
-receipt date −1..+5 days, same place — and confirms the receipt
+receipt date −1..+10 days, same place — and confirms the receipt
 transaction instead. Ambiguous matches drop nothing. The full rule is in
 `docs/receipt-import.md`.
 

@@ -294,3 +294,7 @@ func TestValidateDeepCategoryTree(t *testing.T) {
 		t.Fatalf("deep tree rejected: %v", err)
 	}
 }
+
+
+// Arbitrary depth: travel > food-drink > groceries > beverages > beer
+// must validate and keep children summing at every level.

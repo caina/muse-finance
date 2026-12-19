@@ -101,7 +101,7 @@ the merge target, origin and category proposals.
 2. Resolve the bank transaction: by `txnId` (must exist), else by `match`
    (amount equals `-totalCents`, date within two days), else by the
    receipt itself — amount equals `-totalCents`, bank booking within
-   receipt date −1..+5 days, and the store name matches the counterparty
+   receipt date −1..+10 days, and the store name matches the counterparty
    or description (normalised token overlap, numbers and generic words
    ignored). Several candidates is an error, never a guess.
 3. Bank transaction found: `totalCents` must equal `-txn.amount_cents` to
@@ -121,7 +121,7 @@ the merge target, origin and category proposals.
    uncategorised lines silently.
 6. When a bank statement is imported later, a bank row that duplicates an
    unconfirmed provisional receipt — same amount, booking within receipt
-   date −1..+5 days, same place — is **dropped**, and the receipt
+   date −1..+10 days, same place — is **dropped**, and the receipt
    transaction is marked `confirmed: true` with the bank booking date and
    counterparty recorded in `raw_extra`. The item split survives; the bank
    row never enters. Ambiguous matches (two candidate receipts for one

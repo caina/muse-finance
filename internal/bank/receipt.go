@@ -32,7 +32,7 @@ type receiptMatch struct {
 
 // matchReceiptDuplicates decides which bank rows duplicate a provisional
 // receipt. A pair matches when the amount is equal, the bank booking date
-// falls in receipt date -1..+5 days (card presentment lags the till), and
+// falls in receipt date -1..+10 days (card presentment lags the till; Kaufland via PAYONE took 3-5, once 10), and
 // the place matches. Only unambiguous pairs drop: a bank row with two
 // candidate receipts, or a receipt with two candidate bank rows, keeps
 // everything and is left for dedupe/manual review.
@@ -82,7 +82,7 @@ func receiptMatchesRow(receipt ProvisionalReceipt, row ParsedRow) bool {
 		return false
 	}
 	days := int(bankDate.Sub(receiptDate).Hours() / 24)
-	if days < -1 || days > 5 {
+	if days < -1 || days > 10 {
 		return false
 	}
 	return PlaceMatches(receipt.Store, row.Counterparty+" "+row.Description)
@@ -106,6 +106,13 @@ var genericTokens = map[string]bool{
 // one containing the other, so MARKTKAUF7424 still matches Marktkauf).
 func PlaceMatches(store, bankText string) bool {
 	bankTokens := placeTokens(bankText)
+	// Card processors hide the shop entirely (Kaufland charges arrive as
+	// PAYONE GmbH); amount + date window + uniqueness still guard the match.
+	for _, t := range bankTokens {
+		if t == "payone" || t == "sumup" || t == "adyen" {
+			return true
+		}
+	}
 	for _, token := range placeTokens(store) {
 		for _, bankToken := range bankTokens {
 			if token == bankToken {

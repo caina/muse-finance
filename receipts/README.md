@@ -54,3 +54,10 @@ concurrent runs.
 
 ## Tests
 `python3 -m unittest discover tests` — mocked providers, no real credentials.
+
+## Parsing to finance.receipt JSON
+`lib/parse.py penny <pdf>` / `lib/parse.py kaufland <json>` prints a
+`finance.receipt` document (see docs/receipt-import.md); sums are verified
+against the receipt total and it exits non-zero on mismatch. Optional
+`--note-cats cats.json` maps owner item names to category slugs before
+keyword rules. PENNY parsing needs `pdftotext` (poppler).
