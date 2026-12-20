@@ -71,7 +71,7 @@ The plan and the code for a personal finance pipeline plus a Muse Space:
   UI locally; the real Space is built by Muse from `docs/space-build-request.md`;
 - **Muse** answers questions and writes reports over the same data.
 
-The authoritative documents are in `docs/`; `PLAN.md` is the entry point.
+The authoritative documents are in `docs/`; start with `docs/ai-operator-guide.md`.
 When a decision changes, update the document, not only the code.
 
 ## Importing data

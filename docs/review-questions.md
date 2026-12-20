@@ -1,7 +1,7 @@
 # Review questions
 
 For the owner and his implementation AI. Answers should land in
-`PLAN.md` or the linked documents, with dates.
+the linked documents, with dates.
 
 ## For the implementation AI
 

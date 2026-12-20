@@ -36,7 +36,6 @@ end-to-end runbook.
 
 | Path | What it is |
 |---|---|
-| `PLAN.md` | the plan: decisions, architecture, phases, acceptance criteria |
 | `docs/` | the detailed documents (see below) |
 | `cmd/finance/` | the pipeline CLI: build the read model from DuckDB, verify it |
 | `sql/` | the SQL that produces the read model |
