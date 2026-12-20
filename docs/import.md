@@ -24,7 +24,7 @@ that, but it drops the unique constraints the import depends on —
 ledger without them is no longer idempotent, which is worse than a 26 MB
 upload.
 
-The file is the ledger until canonical CSV generations exist. It never enters
+The DuckDB file is the canonical ledger. It never enters
 this repository, and `scripts/privacy-scan.sh` enforces that.
 
 ## Receipts arrive before statements

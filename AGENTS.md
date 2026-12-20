@@ -18,9 +18,9 @@ Never commit, paste, generate, embed, log or PR any of:
   vendor totals from the real ledger, even one real row in a test
 - secrets: API keys, tokens, cookies, `.env` files
 
-The real ledger lives only in two private places: a private Google Drive
-folder (canonical generations) and the owner's machine. It reaches a Muse
-Space by a deliberate push, never through Git.
+The real ledger is a private DuckDB file outside this repository; private
+Drive holds backups and the exported workbook. It reaches a Muse Space by
+a deliberate push, never through Git.
 
 If you need data, build it. `fixtures/synthetic/` is the only home for
 test data and it must be invented, not derived from a real statement.
@@ -101,7 +101,7 @@ Two entry points, both run by Muse on its machine against the private ledger.
   and otherwise creates a provisional transaction on the
   `Receipts (provisional)` account with the item split. The later bank
   import drops its duplicate row (same amount, booking within receipt
-  date −1..+5 days, same place) and confirms the receipt transaction;
+  date −1..+10 days, same place) and confirms the receipt transaction;
   ambiguous matches drop nothing. Re-importing the same receipt is
   recognised by its `receipt:` dedup key. It refuses to overwrite a
   categorised transaction without `-replace` and adds the `origin` column

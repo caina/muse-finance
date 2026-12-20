@@ -60,11 +60,12 @@ end-to-end runbook.
 - `docs/current-app-brief.md` — the existing local app as it is today.
 - `docs/space-build-request.md` — the functional spec handed to Muse to
   build the Space.
-- Design: the dashboard's reference frames live in Figma,
-  [muse-finance](https://www.figma.com/design/gu2fYIGQHzeoOo84785t2R/muse-finance)
-  (desktop, phone, and category drilldown states, synthetic figures only).
-  Figma is where design changes are evaluated; the spec above is the
-  buildable translation of the approved frame.
+- `docs/design-viewer.md` — the OpenPencil + Design Viewer workflow that
+  replaced Figma: frames, pinned comments, and how a UI change flows from
+  discussion to the Space and back into the repo images.
+- `docs/category-tree.md` — categories as an arbitrary-depth tree.
+- `docs/ai-operator-guide.md` — the end-to-end runbook for an AI agent
+  operating the live system.
 - `docs/space.md` — what a Muse Space can and cannot do, verified versus
   unverified.
 - `docs/migration-validation.md` — migration from DuckDB and the checks

@@ -75,7 +75,7 @@ func Import(dbPath string, content []byte, fileName string, apply bool) (Report,
 	}
 
 	// Receipt-first: a bank row that duplicates a provisional receipt
-	// transaction (same amount, booking within receipt date -1..+5 days,
+	// transaction (same amount, booking within receipt date -1..+10 days,
 	// same place) is dropped and the receipt transaction is confirmed.
 	// Ambiguous matches drop nothing. This runs in dry runs too, so the
 	// report says what would happen without writing.

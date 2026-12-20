@@ -595,7 +595,7 @@ type resolvedTxn struct {
 // match block the old rule applies (amount, date within two days); without
 // one, the receipt's own date/total plus a place match against the
 // counterparty/description identifies the bank row, booking within
-// receipt date -1..+5 days — the same rule the bank importer uses.
+// receipt date -1..+10 days — the same rule the bank importer uses.
 func resolveTransaction(dbPath string, doc receipt.Document) (resolvedTxn, bool, error) {
 	type candidate struct {
 		resolvedTxn

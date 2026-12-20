@@ -1,7 +1,7 @@
 # Read model contract, v1
 
 The one JSON document the Space renders. It is derived, disposable and
-rebuildable from canonical CSVs at any time. It is **never** committed to
+rebuildable from the private DuckDB ledger at any time. It is **never** committed to
 this repository; the only copy in the repo is
 `fixtures/synthetic/read-model.json`, which is invented.
 
