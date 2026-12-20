@@ -14,6 +14,22 @@ A personal finance system built around pipelines, canonical CSV data in
 Google Drive, a JSON read model rendered in a private Muse Space, and
 Muse as the analysis and reporting layer.
 
+## UI examples
+
+Reference frames of the Space UI, rendered from the design spec in
+`docs/space-build-request.md`. All figures are synthetic.
+
+![Desktop dashboard](docs/images/desktop-dashboard.svg)
+
+| Mobile dashboard | Category drilldown | Transaction detail |
+|---|---|---|
+| ![Mobile dashboard](docs/images/mobile-dashboard.svg) | ![Category drilldown](docs/images/mobile-drilldown.svg) | ![Transaction detail](docs/images/mobile-detail.svg) |
+
+More frames: [desktop transaction detail](docs/images/desktop-detail.svg),
+[category year view](docs/images/category-year.svg),
+[category trends](docs/images/category-trends.svg),
+[merchant page](docs/images/merchant-page.svg).
+
 ## Status
 
 Infrastructure phase. The plan in `PLAN.md` is decided and the first

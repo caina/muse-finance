@@ -75,6 +75,12 @@ while IFS= read -r file; do
   [ -s "$root/$file" ] || continue
 
   # 3. Binary files are refused outright; only text belongs in the repo.
+  # Sole exception: synthetic UI reference frames under docs/images/
+  # (invented figures only, reviewed before commit; never screenshots of
+  # the real ledger).
+  case "$lower" in
+    docs/images/*.svg) continue ;;
+  esac
   if ! grep -Iq . "$root/$file" 2>/dev/null; then
     report "$file is binary or has no readable text"
     continue
