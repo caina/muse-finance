@@ -10,9 +10,9 @@
 > fixtures only. `scripts/privacy-scan.sh` runs on every push and in CI.
 > Read [`AGENTS.md`](AGENTS.md) before changing anything.
 
-A personal finance system built around pipelines, canonical CSV data in
-Google Drive, a JSON read model rendered in a private Muse Space, and
-Muse as the analysis and reporting layer.
+A personal finance system built around a private DuckDB ledger, a Go
+pipeline, a JSON read model rendered in a private Muse Space, and Muse
+as the analysis and reporting layer.
 
 ## UI examples
 
@@ -32,9 +32,11 @@ More frames: [desktop transaction detail](docs/images/desktop-detail.svg),
 
 ## Status
 
-Infrastructure phase. The plan in `PLAN.md` is decided and the first
-skeleton exists: privacy guard, read-model contract, Go pipeline CLI and
-a one-page Space renderer. The real ledger is not connected yet.
+Live for personal use. The DuckDB ledger is canonical and private; bank
+statements are imported manually, supermarket receipts sync automatically
+and are itemised receipt-first, and each import rebuilds and pushes the
+read model to the private Space. See `docs/ai-operator-guide.md` for the
+end-to-end runbook.
 
 ## Layout
 
