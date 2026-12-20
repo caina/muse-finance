@@ -1,7 +1,7 @@
 # muse-finance
 
-> [!danger] Public repository — synthetic data only, never real financial
-> data. The binding rules for humans and AI agents are in
+> **Public repository — synthetic data only, never real financial data.**
+> The binding rules for humans and AI agents are in
 > [`AGENTS.md`](AGENTS.md); read it before changing anything.
 
 A personal finance system built around a private DuckDB ledger, a Go
