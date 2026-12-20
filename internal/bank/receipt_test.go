@@ -86,7 +86,7 @@ func TestPlaceMatches(t *testing.T) {
 		store, bank string
 		match       bool
 	}{
-		{"Marktkauf 7424 Wolfsburg", "MARKTKAUF", true},
+		{"EXAMPLE MARKET 7424 EXAMPLETOWN", "EXAMPLE MARKET", true},
 		{"EXAMPLE MARKET 7424 Exampletown", "Example Market GmbH", true},
 		{"Amazon", "AMAZON PAYMENTS EUROPE", true},
 		{"Bäckerei Beispiel", "BAECKEREI BEISPIEL", true},

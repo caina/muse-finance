@@ -1,4 +1,4 @@
-<!-- Provenance: pasted by Douglas in chat on 2026-12-12 21:12 CET, verbatim below.
+<!-- Provenance: pasted by the owner in chat on 2026-12-12 21:12 CET, verbatim below.
      This is the authoritative description of the existing app. It supersedes all
      earlier notes describing the app as Go/Tailwind/vanilla JS. -->
 

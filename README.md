@@ -58,9 +58,6 @@ end-to-end runbook.
 - `docs/receipt-import.md` — the receipt document the AI emits, and the
   merge rules into a bank transaction.
 - `docs/current-app-brief.md` — the existing local app as it is today.
-- `docs/architecture.md` — the pipeline architecture in detail.
-- `docs/data-contracts.md` — canonical CSV rules, generations and the
-  manifest.
 - `docs/space-build-request.md` — the functional spec handed to Muse to
   build the Space.
 - Design: the dashboard's reference frames live in Figma,

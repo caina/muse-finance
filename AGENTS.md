@@ -45,8 +45,7 @@ git config user.name  "Caina"
 git config user.email "819598+caina@users.noreply.github.com"
 ```
 
-Never author, commit or push as `owner@company.example`, or
-as any other `@cariad.technology` address. A fresh clone carries no identity
+Never author, commit or push as any `@cariad.technology` address. A fresh clone carries no identity
 and falls back to whatever the machine is configured with, so set it before
 the first commit — this file is the only place that says which one is right.
 
