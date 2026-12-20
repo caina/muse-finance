@@ -169,9 +169,11 @@ the feature set.
 
 ### Top, both layouts
 
-- **In** in green, **Out** in red, **Net** in green or red by its sign with
-  the word "surplus" or "deficit" beside it. Colour is never the only
-  signal: the sign and the word are always rendered.
+- **In** in green, **Out** in red, **Net** in green or red by its sign.
+  The word "surplus" or "deficit" is a tag in the **top-right corner of
+  the Monthly summary card header** (desktop and phone), not beside the
+  Net result figure. Colour is never the only signal: the sign and the
+  word are always rendered.
 - **Month selector** in the header: arrows plus the month label, latest
   month selected by default. Selection is client-side, no request.
 - No page title above the controls. The header is the line of context (for
@@ -214,8 +216,16 @@ the feature set.
       left and the ranked legend on the right.
   - **Spending by category**: every category gets a slice, no "Other"
     roll-up, the month's spending in the centre, a ranked legend
-    (swatch, name, amount, share). Legend alignment: category name
-    left (flexible, truncates), amount and share in fixed-width
+    (swatch, name, month-over-month badge, amount, share). Beside each
+    category name sits a small badge with its spend change against the
+    previous month, one decimal: `+3.1%` in red when it spent more,
+    `−12.5%` in green when it spent less, a neutral `0.0%` when
+    unchanged, and `new` when the previous month had nothing in it
+    (previous = 0); with no previous month held, no badge. The
+    drilldown legend's child rows carry the same badge against the
+    same child last month. No new field: the previous month is already
+    in the read model. Legend alignment: category name left (flexible,
+    truncates) with its badge, amount and share in fixed-width
     right-aligned tabular columns, chevron space reserved on every row
     so drillable and non-drillable rows line up — desktop and phone.
     Tapping a slice or its legend row **opens that category inside the
@@ -250,7 +260,8 @@ the feature set.
     separate totals cards anywhere): Income in green with its origin list
     beneath it (source left, green +amount right, largest first),
     Expenses in red, a hairline, then Net result signed and coloured by
-    its sign with the surplus/deficit badge. Below it the savings rate
+    its sign. The surplus/deficit tag sits in the top-right corner of
+    this card's header, not beside the Net result. Below it the savings rate
     (`net / income`, one decimal) with a progress bar and the caption
     "Share of income kept" or "Spending exceeded income".
 
@@ -397,8 +408,10 @@ boxes for the categories the owner watches — initially **Fuel**, **Groceries**
 and **Shopping** — each comparing this month with the last.
 
 - Box: the category name in the small uppercase label, this month's spend as
-  the value, then the change — `+14.3% · +8 € vs Feb` in red when it rose,
+  the value, then the change — `+14.3% · +8 €` in red when it rose,
   green when it fell, `new this month` when the earlier month had nothing.
+  No `vs <month>` suffix on the change line; the card already names the
+  comparison month.
 - Tapping a box opens that category's page (trends and transactions).
 - The watched list is a Space setting, not ledger data; initial value
   `fuel`, `groceries`, `shopping`. A watched slug with no line in the month
