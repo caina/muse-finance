@@ -1,14 +1,8 @@
 # muse-finance
 
-> [!danger] Hard rule — this repository is public and must stay free of
-> financial data.
-> No bank exports, ledger or DuckDB files, receipts, canonical CSVs,
-> generated read-model JSON, account identifiers, balances or secrets —
-> not in the working tree, not in history, not in a test. Data lives in a
-> private Google Drive folder and is pushed into a private Muse Space.
-> This repository holds code, schemas, documentation and **synthetic**
-> fixtures only. `scripts/privacy-scan.sh` runs on every push and in CI.
-> Read [`AGENTS.md`](AGENTS.md) before changing anything.
+> [!danger] Public repository — synthetic data only, never real financial
+> data. The binding rules for humans and AI agents are in
+> [`AGENTS.md`](AGENTS.md); read it before changing anything.
 
 A personal finance system built around a private DuckDB ledger, a Go
 pipeline, a JSON read model rendered in a private Muse Space, and Muse
