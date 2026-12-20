@@ -214,7 +214,10 @@ the feature set.
       left and the ranked legend on the right.
   - **Spending by category**: every category gets a slice, no "Other"
     roll-up, the month's spending in the centre, a ranked legend
-    (swatch, name, amount, share).
+    (swatch, name, amount, share). Legend alignment: category name
+    left (flexible, truncates), amount and share in fixed-width
+    right-aligned tabular columns, chevron space reserved on every row
+    so drillable and non-drillable rows line up — desktop and phone.
     Tapping a slice or its legend row **opens that category inside the
     card**: the donut re-slices into the category's children
     (`categories[].children`), a breadcrumb row appears — a back control,
@@ -236,7 +239,10 @@ the feature set.
     group: income in violet `#8b5cf6`, spending in rose `#f43f5e`, about
     20 px wide, 3 px radius, 3 px apart. Month labels beneath, three or
     four dashed hairlines with euro labels down the left, a small
-    in/spending legend above. No tooltips, no hover-only information.
+    in/spending legend above. Hovering a bar (desktop) shows a tooltip
+    with month, series and exact value; tapping a bar shows the same on
+    touch. The tooltip is a convenience only — no essential information
+    is hover-only (axis, legend and Monthly summary carry the totals).
     It is a bar chart: vertical bars growing from a shared baseline. Not a
     line, area, stacked or cumulative chart, not a sparkline, and not a
     list of numbers.
