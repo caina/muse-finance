@@ -14,3 +14,6 @@ examples only — the privacy rules in `AGENTS.md` apply here as everywhere.
   how much of the financed car is already paid, what recurring payments
   are coming, and how much to set aside monthly so a balloon payment is
   covered without touching the emergency fund.
+- [Basic basket](basic-basket.md) — derive the default weekly staples
+  from itemised receipts, price that basket across supermarkets every
+  Friday, and recommend where Saturday's shop is cheapest.
