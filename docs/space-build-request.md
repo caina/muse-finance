@@ -373,7 +373,10 @@ Above the category split, the page shows:
   quantity data (price × quantity), otherwise the top three root-category
   movers, then the total change.
 - **By merchant** on a category page, **By category** on a merchant or brand
-  page. Same transactions list, newest first, all time.
+  page. Merchant names are dotted-underline links to the merchant page
+  (also in the "what moved" movers list). The category page has no
+  transactions list (removed 2026-12-21 to simplify it); merchant and brand
+  pages keep theirs, newest first, all time.
 
 No new field: `quantity`, `unit` and `unitPriceCents` already sit on the
 lines, and a subject without quantities falls back to the non-quantity cards.
