@@ -51,7 +51,17 @@ by how much?**
 
 - **Basket derivation: easy.** Itemised data already exists; frequency
   analysis was done once by hand and worked.
-- **Offer prices: the hard part.** Chains publish promotions, not full
+- **Picnic is the exception.** No official API, but maintained
+  unofficial clients (MRVDH/picnic-api, python-picnic-api) talk to the
+  app endpoints for DE accounts: full catalog search with real prices,
+  cart, delivery history/invoices. That makes Picnic the one chain
+  where the whole basket can be priced exactly, and past deliveries
+  can be itemised into the ledger like receipts. Caveats: login is
+  email+password (possible SMS 2FA on new device), Picnic rate-limits
+  and blocks aggressive clients, endpoints can break without notice,
+  and automating may sit awkwardly with their terms — low-volume
+  weekly reads only, credential via secure vault, never in chat/repo.
+- **Offer prices elsewhere: the hard part.** Chains publish promotions, not full
   shelf prices. A basket priced mostly from promotions + last-paid
   estimates is useful for spotting a good week at one chain, but it is
   not a precise total. Aggregator "from" prices are ranges, not product
@@ -65,7 +75,7 @@ by how much?**
 
 ## Open questions for the owner
 
-- Which chains are in scope (Penny, Kaufland, Marktkauf — others)?
+- Which chains are in scope (Penny, Kaufland, Marktkauf, Picnic — others)?
 - Basket size: top ~15 staples, or the full weekly shop?
 - Saving threshold worth a message / a different supermarket / a split?
 - Friday message only, or also a card in the Space showing basket cost
