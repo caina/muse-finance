@@ -15,10 +15,12 @@ block() {
 }
 
 email="$(git config user.email || true)"
-if [ "$email" != "819598+caina@users.noreply.github.com" ]; then
+# Personal email kept out of this public repo: compare its SHA-256.
+email_hash="$(printf '%s' "$email" | sha256sum | cut -d' ' -f1)"
+if [ "$email_hash" != "0a881777777b8245c729d2753e0215e6d97a9836f45d7f24dfed340dfe028bd0" ]; then
   cat >&2 <<EOF
-BLOCKED: commit identity is "${email:-<unset>}", not 819598+caina@users.noreply.github.com.
-  git config user.email "819598+caina@users.noreply.github.com"
+BLOCKED: commit identity is "${email:-<unset>}", not the personal account.
+  git config user.email "<personal email>"
 EOF
   exit 1
 fi

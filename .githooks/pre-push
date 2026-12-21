@@ -10,12 +10,14 @@ root="$(git rev-parse --show-toplevel)" || exit 1
 cd "$root" || exit 1
 
 email="$(git config user.email || true)"
-if [ "$email" != "819598+caina@users.noreply.github.com" ]; then
+# Personal email kept out of this public repo: compare its SHA-256.
+email_hash="$(printf '%s' "$email" | sha256sum | cut -d' ' -f1)"
+if [ "$email_hash" != "0a881777777b8245c729d2753e0215e6d97a9836f45d7f24dfed340dfe028bd0" ]; then
   cat >&2 <<EOF
 BLOCKED: this checkout pushes as "${email:-<unset>}".
-Hard rule: commits and pushes are made as Caina <819598+caina@users.noreply.github.com>.
+Hard rule: commits and pushes use the personal identity only.
 
-  git config user.email "819598+caina@users.noreply.github.com"
+  git config user.email "<personal email>"
 
 If the personal account is not authenticated, stop and ask the owner for a
 credential. Do not push through the day-job account.
@@ -41,7 +43,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   if git log --format='%ae%n%ce' $range 2>/dev/null | grep -qi 'cariad\.technology'; then
     cat >&2 <<EOF
 BLOCKED: the commits being pushed contain an @cariad.technology identity.
-Author every commit as Caina <819598+caina@users.noreply.github.com>.
+Author every commit with the personal identity.
 EOF
     exit 1
   fi

@@ -36,18 +36,15 @@ bypass it with `--no-verify`.
 
 ## Hard rule 2 — commit and push as the personal account, never the day-job one
 
-The owner's identity for this repository is **Caina
-<819598+caina@users.noreply.github.com>**, GitHub account `caina`. It lives in this checkout's git
-config, not in the repository, because it is local setup and not shared code:
+Commits use the owner's personal identity and GitHub account `caina`.
+The name and email live in this checkout's git config, not in this public
+repository. Set them before the first commit (ask the owner if unsure);
+`scripts/push.sh` and the pre-push hook verify the email by hash without
+storing it here.
 
-```sh
-git config user.name  "Caina"
-git config user.email "819598+caina@users.noreply.github.com"
-```
-
-Never author, commit or push as any `@cariad.technology` address. A fresh clone carries no identity
-and falls back to whatever the machine is configured with, so set it before
-the first commit — this file is the only place that says which one is right.
+Never author, commit or push as any `@cariad.technology` address. A fresh
+clone carries no identity and falls back to whatever the machine is
+configured with.
 
 Push with `scripts/push.sh`, never a bare `git push`: it runs the privacy scan
 and refuses unless the commit identity is the personal one and the remote
