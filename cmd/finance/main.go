@@ -26,6 +26,7 @@ import (
 	"github.com/caina/muse-finance/internal/dedupe"
 	"github.com/caina/muse-finance/internal/duckdb"
 	"github.com/caina/muse-finance/internal/export"
+	"github.com/caina/muse-finance/internal/purchases"
 	"github.com/caina/muse-finance/internal/push"
 	"github.com/caina/muse-finance/internal/readmodel"
 	"github.com/caina/muse-finance/internal/receipt"
@@ -89,6 +90,7 @@ func build(args []string) error {
 	generation := fs.Int64("generation", 1, "canonical generation number")
 	manifest := fs.String("manifest-sha", "", "generation manifest sha256, 64 lowercase hex")
 	commit := fs.String("commit", "", "pipeline git sha; defaults to git rev-parse --short HEAD")
+	purchasesFile := fs.String("purchases", "", "owner-declared purchases JSON (private, beside the ledger)")
 
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -145,6 +147,15 @@ func build(args []string) error {
 		ManifestSha256: *manifest,
 		PipelineCommit: *commit,
 	}, months, categories, expenses, income)
+
+	if *purchasesFile != "" {
+		config, err := purchases.Load(*purchasesFile)
+		if err != nil {
+			return err
+		}
+		model.Purchases = purchases.Compute(config, expenses)
+	}
+
 	if err := readmodel.Validate(model); err != nil {
 		return err
 	}

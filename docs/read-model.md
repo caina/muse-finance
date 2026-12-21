@@ -82,6 +82,26 @@ not by rebuilding the app.
 | `expenses[].category` | top-level slug. Never empty. |
 | `expenses[].amountCents` | integer cents, non-zero. Negative is spending; positive is a discount/refund netting against spending. |
 
+## Purchases
+
+A top-level `purchases[]`, optional. One entry per long-term purchase the
+owner declared: the full amount, what has been paid against it, and how close
+that is to done. Payments are matched from the ledger by category and/or
+merchant, so a re-import does not break the link. Contract and code:
+`docs/features/long-term-purchases.md`.
+
+```json
+"purchases": [
+  { "id": "car", "name": "Example Car", "totalCents": 400000,
+    "paidCents": 204000, "remainingCents": 196000, "progressBps": 5100,
+    "payments": 6, "startedOn": "2025-10", "lastPaidOn": "2026-03-25" }
+]
+```
+
+`remainingCents` is `max(0, totalCents - paidCents)` and `progressBps` is
+`round(paidCents / totalCents × 10000)` capped at 10000; `validate` checks
+both.
+
 ## Definitions
 
 These are the definitions the SQL implements; if the SQL changes, this

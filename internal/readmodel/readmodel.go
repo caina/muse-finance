@@ -31,12 +31,29 @@ var (
 
 // Model is the whole document.
 type Model struct {
-	SchemaVersion int     `json:"schemaVersion"`
-	Kind          string  `json:"kind"`
-	GeneratedAt   string  `json:"generatedAt"`
-	Source        Source  `json:"source"`
-	Currency      string  `json:"currency"`
-	Months        []Month `json:"months"`
+	SchemaVersion int        `json:"schemaVersion"`
+	Kind          string     `json:"kind"`
+	GeneratedAt   string     `json:"generatedAt"`
+	Source        Source     `json:"source"`
+	Currency      string     `json:"currency"`
+	Months        []Month    `json:"months"`
+	Purchases     []Purchase `json:"purchases,omitempty"`
+}
+
+// Purchase is a long-term thing being paid off: the full price, what has been
+// paid so far, and how close that is to done. It is owner-declared (the ledger
+// cannot know a contract) and computed by the pipeline from the ledger rows.
+type Purchase struct {
+	ID             string `json:"id"`
+	Name           string `json:"name"`
+	TotalCents     int64  `json:"totalCents"`
+	PaidCents      int64  `json:"paidCents"`
+	RemainingCents int64  `json:"remainingCents"`
+	ProgressBps    int    `json:"progressBps"`
+	Payments       int    `json:"payments"`
+	StartedOn      string `json:"startedOn,omitempty"`
+	LastPaidOn     string `json:"lastPaidOn,omitempty"`
+	Note           string `json:"note,omitempty"`
 }
 
 // Source stamps every figure with the canonical generation it came from, so a
@@ -464,6 +481,32 @@ func Validate(m Model) error {
 		}
 		if incomeSum != month.InCents {
 			return fmt.Errorf("%s: income lines sum to %d, inCents is %d", month.Month, incomeSum, month.InCents)
+		}
+	}
+
+	for i, purchase := range m.Purchases {
+		if purchase.ID == "" || purchase.Name == "" {
+			return fmt.Errorf("purchases[%d] has an empty id or name", i)
+		}
+		if purchase.TotalCents <= 0 {
+			return fmt.Errorf("purchases[%d] totalCents is %d, want positive", i, purchase.TotalCents)
+		}
+		if purchase.PaidCents < 0 {
+			return fmt.Errorf("purchases[%d] paidCents is negative", i)
+		}
+		wantRemaining := purchase.TotalCents - purchase.PaidCents
+		if wantRemaining < 0 {
+			wantRemaining = 0
+		}
+		if purchase.RemainingCents != wantRemaining {
+			return fmt.Errorf("purchases[%d] remainingCents is %d, want %d", i, purchase.RemainingCents, wantRemaining)
+		}
+		wantBps := int((purchase.PaidCents*10000 + purchase.TotalCents/2) / purchase.TotalCents)
+		if wantBps > 10000 {
+			wantBps = 10000
+		}
+		if purchase.ProgressBps != wantBps {
+			return fmt.Errorf("purchases[%d] progressBps is %d, want %d", i, purchase.ProgressBps, wantBps)
 		}
 	}
 

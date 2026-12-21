@@ -417,3 +417,15 @@ and **Shopping** — each comparing this month with the last.
   `fuel`, `groceries`, `shopping`. A watched slug with no line in the month
   is left out.
 - The month selector moves the comparison.
+
+## Paying off (2026-12-21)
+
+A **Paying off** card lists the long-term purchases from `purchases[]`, one
+row each, on both layouts:
+
+- the purchase name on the left, the percent on the right (one decimal);
+- a progress bar under it, the same bar style as the savings rate;
+- a muted line: `2.040 € of 4.000 € · 6 payments · last 25 Mar` (the date
+  omitted when the purchase has no payment yet);
+- an empty state "No long-term purchases tracked yet" when the section is
+  missing or empty.

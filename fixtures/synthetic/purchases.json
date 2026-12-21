@@ -1,0 +1,12 @@
+{
+  "purchases": [
+    {
+      "id": "car",
+      "name": "Example Car",
+      "totalCents": 400000,
+      "category": "car-loan",
+      "startedOn": "2025-10",
+      "note": "Financed, one instalment a month"
+    }
+  ]
+}

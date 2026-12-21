@@ -172,6 +172,7 @@ body {
     "summary"
     "chart"
     "watch"
+    "purchases"
     "bars"
     "list";
 }
@@ -183,6 +184,27 @@ body {
 .summary { grid-area: summary; }
 .chart { grid-area: chart; }
 .watch { grid-area: watch; }
+.purchases { grid-area: purchases; }
+
+.purchase { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.purchase:last-child { border-bottom: 0; }
+
+.purchase-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.875rem;
+}
+
+.purchase-head .name { font-weight: 600; }
+.purchase-head .pct { font-weight: 600; }
+
+.purchase-meta {
+  margin: 6px 0 0;
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+}
 
 .watch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 
@@ -842,7 +864,8 @@ body {
     grid-template-areas:
       "list bars summary"
       "list chart chart"
-      "list watch watch";
+      "list watch watch"
+      "list purchases purchases";
     align-items: start;
   }
 

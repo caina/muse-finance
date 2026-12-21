@@ -345,6 +345,35 @@ function renderWatch() {
   })
 }
 
+// ---- paying off: long-term purchases -----------------------------------------
+
+function renderPurchases() {
+  const items = model.purchases || []
+
+  if (items.length === 0) {
+    el('purchases').innerHTML = '<p class="empty">No long-term purchases tracked yet</p>'
+    return
+  }
+
+  el('purchases').innerHTML = items.map((purchase) => {
+    const percent = (purchase.progressBps / 100).toFixed(1)
+    const payments = purchase.payments + (purchase.payments === 1 ? ' payment' : ' payments')
+    const last = purchase.lastPaidOn ? ' · last ' + dayLabel(purchase.lastPaidOn) : ''
+
+    return '<div class="purchase">' +
+      '<div class="purchase-head">' +
+        '<span class="name">' + esc(purchase.name) + '</span>' +
+        '<span class="pct">' + percent + '%</span>' +
+      '</div>' +
+      '<progress class="savings-bar" max="100" value="' + percent + '"></progress>' +
+      '<p class="purchase-meta">' +
+        esc(money(purchase.paidCents, false)) + ' of ' + esc(money(purchase.totalCents, false)) +
+        ' · ' + payments + esc(last) +
+      '</p>' +
+    '</div>'
+  }).join('')
+}
+
 // ---- transactions: grouped by day, one row per transaction -----------------
 
 function transactionsOf(month) {
@@ -1009,6 +1038,7 @@ function render() {
 
   renderSummary(month)
   renderWatch()
+  renderPurchases()
   renderCategory(month)
   renderBars()
   renderTransactions(month)
