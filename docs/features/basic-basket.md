@@ -1,6 +1,8 @@
 # Basic basket — cheapest supermarket for the default shop, every Friday
 
-Status: proposal, 2026-12-21. Not built. Synthetic examples only.
+Status: proposal, 2026-12-21. Not built. Picnic parked by owner
+2026-12-21 (app-only web; API route needs credential decision).
+Synthetic examples only.
 
 ## Problem
 
