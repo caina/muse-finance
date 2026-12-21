@@ -19,6 +19,8 @@
      as the old dashboard does. */
   --in: #22c55e;
   --out: #ef4444;
+  /* Balloon tail on the Installments bar: the final lump sum still due. */
+  --balloon: #eab308;
   --chart-in: #8b5cf6;
   --chart-out: #f43f5e;
 
@@ -199,6 +201,32 @@ body {
 
 .purchase-head .name { font-weight: 600; }
 .purchase-head .pct { font-weight: 600; }
+
+/* Whole-total bar: paid fill from the left, yellow balloon segment anchored
+   at the right end when the purchase declares one. */
+.purchase-bar {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.purchase-paid {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--in);
+  border-radius: 999px;
+}
+
+.purchase-balloon {
+  position: absolute;
+  inset: 0 0 0 auto;
+  background: var(--balloon);
+  border-radius: 999px;
+}
 
 .purchase-meta {
   margin: 6px 0 0;

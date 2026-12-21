@@ -43,10 +43,14 @@ type Model struct {
 // Purchase is a long-term thing being paid off: the full price, what has been
 // paid so far, and how close that is to done. It is owner-declared (the ledger
 // cannot know a contract) and computed by the pipeline from the ledger rows.
+// BalloonCents is optional (omitted when zero): the final lump sum due at the
+// end, part of TotalCents rather than on top of it. RemainingCents includes
+// the unpaid balloon and ProgressBps is still paid over the whole total.
 type Purchase struct {
 	ID             string `json:"id"`
 	Name           string `json:"name"`
 	TotalCents     int64  `json:"totalCents"`
+	BalloonCents   int64  `json:"balloonCents,omitempty"`
 	PaidCents      int64  `json:"paidCents"`
 	RemainingCents int64  `json:"remainingCents"`
 	ProgressBps    int    `json:"progressBps"`
@@ -484,12 +488,21 @@ func Validate(m Model) error {
 		}
 	}
 
+	purchaseIDs := make(map[string]bool, len(m.Purchases))
 	for i, purchase := range m.Purchases {
 		if purchase.ID == "" || purchase.Name == "" {
 			return fmt.Errorf("purchases[%d] has an empty id or name", i)
 		}
+		if purchaseIDs[purchase.ID] {
+			return fmt.Errorf("purchases[%d] id %q appears twice", i, purchase.ID)
+		}
+		purchaseIDs[purchase.ID] = true
 		if purchase.TotalCents <= 0 {
 			return fmt.Errorf("purchases[%d] totalCents is %d, want positive", i, purchase.TotalCents)
+		}
+		if purchase.BalloonCents < 0 || purchase.BalloonCents >= purchase.TotalCents {
+			return fmt.Errorf("purchases[%d] balloonCents is %d, want 0 <= balloonCents < totalCents %d",
+				i, purchase.BalloonCents, purchase.TotalCents)
 		}
 		if purchase.PaidCents < 0 {
 			return fmt.Errorf("purchases[%d] paidCents is negative", i)

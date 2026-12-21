@@ -26,14 +26,19 @@ type Config struct {
 
 // Purchase is one thing being paid off, with the two ways its payments are
 // recognised: a category slug (anywhere in the tree) and/or a merchant.
+// BalloonCents is optional: the final lump sum still due at the end of the
+// instalments. It is part of TotalCents, not on top of it, so it changes
+// nothing about paid/remaining/progress — it only tells the UI how much of
+// the tail is one lump rather than instalments.
 type Purchase struct {
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	TotalCents int64  `json:"totalCents"`
-	Category   string `json:"category,omitempty"`
-	Merchant   string `json:"merchant,omitempty"`
-	StartedOn  string `json:"startedOn,omitempty"`
-	Note       string `json:"note,omitempty"`
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	TotalCents   int64  `json:"totalCents"`
+	BalloonCents int64  `json:"balloonCents,omitempty"`
+	Category     string `json:"category,omitempty"`
+	Merchant     string `json:"merchant,omitempty"`
+	StartedOn    string `json:"startedOn,omitempty"`
+	Note         string `json:"note,omitempty"`
 }
 
 // Load reads and checks the declared file. Unknown fields are an error: a
@@ -62,6 +67,10 @@ func Load(path string) (Config, error) {
 		seen[purchase.ID] = true
 		if purchase.TotalCents <= 0 {
 			return Config{}, fmt.Errorf("%s: purchases[%d] totalCents is %d, want positive", path, i, purchase.TotalCents)
+		}
+		if purchase.BalloonCents < 0 || purchase.BalloonCents >= purchase.TotalCents {
+			return Config{}, fmt.Errorf("%s: purchases[%d] balloonCents is %d, want 0 <= balloonCents < totalCents %d",
+				path, i, purchase.BalloonCents, purchase.TotalCents)
 		}
 		if purchase.Category == "" && purchase.Merchant == "" {
 			return Config{}, fmt.Errorf("%s: purchases[%d] needs a category or a merchant to recognise payments", path, i)
@@ -109,6 +118,7 @@ func Compute(config Config, rows []readmodel.ExpenseRow) []readmodel.Purchase {
 			ID:             purchase.ID,
 			Name:           purchase.Name,
 			TotalCents:     purchase.TotalCents,
+			BalloonCents:   purchase.BalloonCents,
 			PaidCents:      paid,
 			RemainingCents: remaining,
 			ProgressBps:    bps,

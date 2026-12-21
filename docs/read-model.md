@@ -93,14 +93,27 @@ merchant, so a re-import does not break the link. Contract and code:
 ```json
 "purchases": [
   { "id": "car", "name": "Example Car", "totalCents": 400000,
+    "balloonCents": 100000,
     "paidCents": 204000, "remainingCents": 196000, "progressBps": 5100,
     "payments": 6, "startedOn": "2025-10", "lastPaidOn": "2026-03-25" }
 ]
 ```
 
-`remainingCents` is `max(0, totalCents - paidCents)` and `progressBps` is
-`round(paidCents / totalCents × 10000)` capped at 10000; `validate` checks
-both.
+| Field | Rule |
+|---|---|
+| `purchases[].id` / `purchases[].name` | non-empty; id unique |
+| `purchases[].totalCents` | integer cents, > 0. The whole contract amount. |
+| `purchases[].balloonCents` | optional, omitted when zero. The final lump sum due at the end of the instalments, **part of `totalCents`, not on top of it**; `0 <= balloonCents < totalCents`. Carried through from the declared file unchanged. |
+| `purchases[].paidCents` | integer cents, ≥ 0. Sum of the matched ledger rows. |
+| `purchases[].remainingCents` | exactly `max(0, totalCents - paidCents)` — includes the unpaid balloon. |
+| `purchases[].progressBps` | `round(paidCents / totalCents × 10000)`, capped at 10000 — over the whole total, balloon included. |
+| `purchases[].payments` | matched ledger rows. |
+| `purchases[].startedOn` / `purchases[].lastPaidOn` / `purchases[].note` | optional. |
+
+`validate` checks the remaining/progress identities and the balloon range.
+The balloon changes no computed figure; it only tells the renderer how much
+of the tail is one lump (the yellow final segment on the Installments bar,
+`docs/space-build-request.md`).
 
 ## Definitions
 

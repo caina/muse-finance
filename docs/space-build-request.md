@@ -334,6 +334,12 @@ subject, across every month the Space holds. One page, two entries.
   merchant opens the merchant page; tapping a brand opens the brand page. A
   back control and the browser's back button return to the dashboard. The
   kicker reads "Merchant" or "Brand" accordingly.
+- **Back must work**: the merchant page's Back control is never a dead
+  button. However the page was reached — transaction detail, a category
+  page's By merchant list, or the "what moved" movers — Back (and the
+  browser's back) returns to that previous view with its state intact
+  (selected month, range, drilldown level), not merely to the dashboard
+  and never nowhere. The same holds for the brand and category pages.
 - **Header**: back control, a small "Brand" kicker, the brand name.
 - **Hero**: the all-time total, then one line: transaction count, first →
   last month, and the average per month over the months the subject appears.
@@ -370,13 +376,27 @@ Above the category split, the page shows:
   range, month labels beneath, the same violet as the bars.
 - **What moved the spend**: the change of the last 3 months against the 3
   before, split by price effect and volume effect when the subject has
-  quantity data (price × quantity), otherwise the top three root-category
-  movers, then the total change.
+  quantity data (price × quantity), otherwise the top three category
+  movers, then the total change. Movers are aggregated by **category
+  path**: lines sharing the same full category path sum into one mover row,
+  so a category never appears twice in the list (duplicated rows for one
+  category are a bug, however the lines were split or categorised). The
+  mover rows are shown grouped together inside a single frame (one boxed
+  group), with the total change as its closing row.
 - **By merchant** on a category page, **By category** on a merchant or brand
   page. Merchant names are dotted-underline links to the merchant page
   (also in the "what moved" movers list). The category page has no
   transactions list (removed 2026-12-21 to simplify it); merchant and brand
   pages keep theirs, newest first, all time.
+- **By merchant is scoped to the selected period, never all-time**: on a
+  category page the merchant totals and shares cover only the period the
+  page's range toggle selects (the same 6 / 12 months as the monthly
+  chart), the share denominator is the category's spend in that same
+  period, merchants with no spend in the period are omitted, and changing
+  the range re-scopes the list. The card names its period so the scope is
+  visible. (This amends the range bullet above: the toggle drives the
+  monthly chart and By merchant; the KPI cards and "what moved" still
+  always compare the last three months with the three before.)
 
 No new field: `quantity`, `unit` and `unitPriceCents` already sit on the
 lines, and a subject without quantities falls back to the non-quantity cards.
@@ -421,14 +441,37 @@ and **Shopping** — each comparing this month with the last.
   is left out.
 - The month selector moves the comparison.
 
-## Paying off (2026-12-21)
+## Installments (2026-12-21)
 
-A **Paying off** card lists the long-term purchases from `purchases[]`, one
-row each, on both layouts:
+Status: **design-review pending — frames/spec only, not yet in the real
+Space.** The pipeline, read model and prototype carry this already; the
+Space build waits for the owner to approve the frames. Do not ship it into
+the live Space on the strength of this section alone.
 
-- the purchase name on the left, the percent on the right (one decimal);
-- a progress bar under it, the same bar style as the savings rate;
-- a muted line: `2.040 € of 4.000 € · 6 payments · last 25 Mar` (the date
-  omitted when the purchase has no payment yet);
-- an empty state "No long-term purchases tracked yet" when the section is
+An **Installments** card lists the long-term purchases from `purchases[]`,
+one row each, on both layouts. The card title is exactly "Installments"
+and it has **no subtitle** — in particular no "Long-term purchases"
+subtitle under the title:
+
+- the purchase name on the left, the percent on the right (one decimal).
+  The percent is `progressBps` as-is: paid over the whole `totalCents`,
+  balloon included;
+- a progress bar under it, the same bar style as the savings rate. The bar
+  spans the whole total: the paid fill grows from the left
+  (`paidCents / totalCents` wide), and when the purchase carries a
+  `balloonCents` the unpaid part of the balloon is a **yellow final
+  segment anchored at the right end**, `balloonCents / totalCents` wide —
+  capped at `remainingCents / totalCents`, so once payments reach into the
+  balloon the yellow segment shrinks from the left instead of overlapping
+  the paid fill, and it is gone when the purchase is fully paid. No
+  balloon, no yellow segment: the bar is paid fill over the empty track.
+  Colour is never the only signal — the muted line names the balloon
+  amount (next bullet) and the bar's text alternative states it;
+- a muted line: `2.040 € of 4.000 € · 6 payments · balloon 1.000 € · last
+  25 Mar` (the balloon part only when `balloonCents` is present, the date
+  omitted when the purchase has no payment yet). `remainingCents` is
+  `totalCents - paidCents` and includes the unpaid balloon: the balloon is
+  part of the total, not an extra amount owed on top of it, so nothing in
+  the row adds it twice;
+- an empty state "No installments tracked yet" when the section is
   missing or empty.

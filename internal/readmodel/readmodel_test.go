@@ -39,6 +39,21 @@ func TestValidateAcceptsAValidModel(t *testing.T) {
 	}
 }
 
+// balloonCents is optional and part of totalCents: a purchase carrying one
+// validates with the same remaining/progress as without, and one without
+// (zero, omitted in JSON) validates too.
+func TestValidateAcceptsBalloon(t *testing.T) {
+	for _, balloon := range []int64{0, 100000, 399999} {
+		model := validModel()
+		model.Purchases = []Purchase{{ID: "car", Name: "Example Car", TotalCents: 400000,
+			BalloonCents: balloon, PaidCents: 204000, RemainingCents: 196000,
+			ProgressBps: 5100, Payments: 6}}
+		if err := Validate(model); err != nil {
+			t.Fatalf("balloonCents %d rejected: %v", balloon, err)
+		}
+	}
+}
+
 func TestValidateRejects(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -98,6 +113,18 @@ func TestValidateRejects(t *testing.T) {
 		{"expense zero", func(m *Model) { m.Months[0].Expenses[0].AmountCents = 0 }},
 		{"expense merchant", func(m *Model) { m.Months[0].Expenses[0].Merchant = "" }},
 		{"expense sum", func(m *Model) { m.Months[0].Expenses[0].AmountCents = -399 }},
+		{"negative balloon", func(m *Model) {
+			m.Purchases = []Purchase{{ID: "car", Name: "Car", TotalCents: 400000, BalloonCents: -1,
+				PaidCents: 204000, RemainingCents: 196000, ProgressBps: 5100, Payments: 6}}
+		}},
+		{"balloon is total", func(m *Model) {
+			m.Purchases = []Purchase{{ID: "car", Name: "Car", TotalCents: 400000, BalloonCents: 400000,
+				PaidCents: 204000, RemainingCents: 196000, ProgressBps: 5100, Payments: 6}}
+		}},
+		{"balloon over total", func(m *Model) {
+			m.Purchases = []Purchase{{ID: "car", Name: "Car", TotalCents: 400000, BalloonCents: 400001,
+				PaidCents: 204000, RemainingCents: 196000, ProgressBps: 5100, Payments: 6}}
+		}},
 	}
 
 	for _, tc := range cases {
@@ -294,7 +321,6 @@ func TestValidateDeepCategoryTree(t *testing.T) {
 		t.Fatalf("deep tree rejected: %v", err)
 	}
 }
-
 
 // Arbitrary depth: travel > food-drink > groceries > beverages > beer
 // must validate and keep children summing at every level.

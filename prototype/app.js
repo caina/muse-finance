@@ -345,13 +345,21 @@ function renderWatch() {
   })
 }
 
-// ---- paying off: long-term purchases -----------------------------------------
+// ---- installments: long-term purchases ---------------------------------------
+//
+// The bar is the whole total: the paid fill grows from the left, and when the
+// purchase declares a balloonCents (the final lump sum, part of the total)
+// the unpaid part of it sits as a yellow segment anchored at the right end,
+// balloonCents / totalCents wide. It is capped at what is still remaining,
+// so once payments reach into the balloon the yellow shrinks instead of
+// overlapping the paid fill. Percent and remaining are over the whole total,
+// balloon included.
 
 function renderPurchases() {
   const items = model.purchases || []
 
   if (items.length === 0) {
-    el('purchases').innerHTML = '<p class="empty">No long-term purchases tracked yet</p>'
+    el('purchases').innerHTML = '<p class="empty">No installments tracked yet</p>'
     return
   }
 
@@ -359,16 +367,31 @@ function renderPurchases() {
     const percent = (purchase.progressBps / 100).toFixed(1)
     const payments = purchase.payments + (purchase.payments === 1 ? ' payment' : ' payments')
     const last = purchase.lastPaidOn ? ' · last ' + dayLabel(purchase.lastPaidOn) : ''
+    const balloon = purchase.balloonCents || 0
+    const balloonWidth = purchase.totalCents > 0
+      ? (Math.min(balloon, purchase.remainingCents) / purchase.totalCents) * 100
+      : 0
+    const balloonMeta = balloon > 0
+      ? ' · balloon ' + esc(money(balloon, false))
+      : ''
+    const label = purchase.name + ': ' + percent + '% paid' +
+      (balloon > 0 ? ', balloon ' + money(balloon, false) + ' at the end' : '')
 
     return '<div class="purchase">' +
       '<div class="purchase-head">' +
         '<span class="name">' + esc(purchase.name) + '</span>' +
         '<span class="pct">' + percent + '%</span>' +
       '</div>' +
-      '<progress class="savings-bar" max="100" value="' + percent + '"></progress>' +
+      '<div class="purchase-bar" role="progressbar" aria-label="' + esc(label) + '"' +
+        ' aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + percent + '">' +
+        '<span class="purchase-paid" style="width:' + percent + '%"></span>' +
+        (balloonWidth > 0
+          ? '<span class="purchase-balloon" style="width:' + balloonWidth.toFixed(2) + '%"></span>'
+          : '') +
+      '</div>' +
       '<p class="purchase-meta">' +
         esc(money(purchase.paidCents, false)) + ' of ' + esc(money(purchase.totalCents, false)) +
-        ' · ' + payments + esc(last) +
+        ' · ' + payments + balloonMeta + esc(last) +
       '</p>' +
     '</div>'
   }).join('')
