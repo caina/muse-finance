@@ -426,6 +426,21 @@ in the Transactions list's style:
 No new field: the rows are the months the Space holds, grouped by
 `expenses[].category` and year.
 
+## Avg spending (definition pinned 2026-12-23)
+
+The **Avg spending** card shows the mean monthly `|outCents|` over the
+**six complete months before the selected month** — the selected (possibly
+partial) month is excluded, so its window differs from the Income vs
+spending chart's last-six-including-selected window. Because a one-off
+purchase in that earlier window can push the average above every visible
+chart month, the card label **must name the actual window**, e.g.
+`Avg/month · Jun 2026–Nov 2026` when December 2026 is selected — never a
+bare "last 6 months". The label is derived from the months actually
+averaged and moves with the month selector. Fewer than six prior months
+held: no average (never a partial-window mean labelled as six months).
+Regression guard: `prototype/avg-spending.test.js` (window, label, and
+average-between-min-and-max assertions), run by `make check`.
+
 ## Watched categories (2026-12-18)
 
 Under Spending by category the dashboard carries a **Watching** card: three

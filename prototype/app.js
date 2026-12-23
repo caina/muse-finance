@@ -49,6 +49,29 @@ function monthLabel(key) {
   return MONTH_NAMES[month - 1] + ' ' + year
 }
 
+// Avg spending: mean |outCents| over the six complete months before the
+// selected month (selected/partial month excluded). The label MUST name the
+// actual window — it differs from the chart's last-six-including-current
+// window, and an unnamed average over a window containing a one-off (car
+// purchase) reads as impossible against the visible bars (owner bug
+// 2026-12-23). Returns null when fewer than six prior months are held.
+function avgSpending(months, selectedIndex) {
+  const windowMonths = months.slice(selectedIndex - 6, selectedIndex)
+  if (selectedIndex < 6 || windowMonths.length !== 6) return null
+  const totals = windowMonths.map((m) => Math.abs(m.outCents))
+  const avgCents = Math.round(totals.reduce((a, b) => a + b, 0) / 6)
+  const short = (key) => {
+    const [year, month] = key.split('-').map(Number)
+    return MONTH_NAMES[month - 1].slice(0, 3) + ' ' + year
+  }
+  return {
+    avgCents: avgCents,
+    window: windowMonths.map((m) => m.month),
+    label: 'Avg/month · ' + short(windowMonths[0].month) + '–' +
+      short(windowMonths[5].month),
+  }
+}
+
 function dayLabel(iso) {
   const [, month, day] = iso.split('-').map(Number)
   return String(day).padStart(2, '0') + ' ' + MONTH_NAMES[month - 1].slice(0, 3)

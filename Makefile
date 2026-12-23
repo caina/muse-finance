@@ -44,6 +44,7 @@ check:
 	go test ./...
 	node --check prototype/app.js
 	node prototype/bars-geometry.test.js
+	node prototype/avg-spending.test.js
 
 build:
 	go build -o dist/finance ./cmd/finance
