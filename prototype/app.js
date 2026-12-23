@@ -357,13 +357,14 @@ function renderWatch() {
 
 function renderPurchases() {
   const items = model.purchases || []
+  const subs = model.subscriptions || []
 
-  if (items.length === 0) {
+  if (items.length === 0 && subs.length === 0) {
     el('purchases').innerHTML = '<p class="empty">No installments tracked yet</p>'
     return
   }
 
-  el('purchases').innerHTML = items.map((purchase) => {
+  const purchaseRows = items.map((purchase) => {
     const percent = (purchase.progressBps / 100).toFixed(1)
     const payments = purchase.payments + (purchase.payments === 1 ? ' payment' : ' payments')
     const last = purchase.lastPaidOn ? ' · last ' + dayLabel(purchase.lastPaidOn) : ''
@@ -395,6 +396,26 @@ function renderPurchases() {
       '</p>' +
     '</div>'
   }).join('')
+
+  // Subscriptions: open-ended, no bar — a bar needs a denominator and
+  // inventing one would lie. Name, total spent, muted detail; paused muted.
+  const subRows = subs.length === 0 ? '' :
+    '<p class="subs-label">Subscriptions</p>' + subs.map((sub) => {
+      const payments = sub.payments + (sub.payments === 1 ? ' payment' : ' payments')
+      const since = sub.firstPaidOn ? ' · since ' + monthLabel(sub.firstPaidOn.slice(0, 7)) : ''
+      const last = sub.lastPaidOn ? ' · last ' + dayLabel(sub.lastPaidOn) : ''
+      const rate = sub.currentRateCents ? ' · ' + money(sub.currentRateCents, false) + '/mo' : ''
+      const paused = sub.active ? '' : ' · paused'
+      return '<div class="purchase sub' + (sub.active ? '' : ' sub-paused') + '">' +
+        '<div class="purchase-head">' +
+          '<span class="name">' + esc(sub.name) + '</span>' +
+          '<span class="pct">' + esc(money(sub.paidCents, false)) + '</span>' +
+        '</div>' +
+        '<p class="purchase-meta">' + payments + esc(since) + esc(last) + esc(rate) + paused + '</p>' +
+      '</div>'
+    }).join('')
+
+  el('purchases').innerHTML = purchaseRows + subRows
 }
 
 // ---- transactions: grouped by day, one row per transaction -----------------

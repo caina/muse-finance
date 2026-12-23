@@ -85,7 +85,7 @@ go run ./cmd/finance chunks -file dist/read-model.json -out dist/pushN -months-p
 go run ./cmd/finance export -db <ledger> -out dist/export
 ```
 The `-purchases` declaration lives beside the ledger (private); include its
-computed `purchases[]` in one chunk's push args so the Installments card
+computed `purchases[]`/`subscriptions[]` in one chunk's push args so the Installments card
 stays fresh (a push without it keeps the stored section, stale).
 Push each chunk via the Space `push_read_model` action
 `{generation, manifestSha256, chunkIndex, chunkCount, monthsFileBase64:{$file: months-NNN.json}}`

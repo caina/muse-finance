@@ -324,3 +324,27 @@ func TestValidateDeepCategoryTree(t *testing.T) {
 
 // Arbitrary depth: travel > food-drink > groceries > beverages > beer
 // must validate and keep children summing at every level.
+
+func TestValidateSubscriptions(t *testing.T) {
+	model := validModel()
+	model.Subscriptions = []Subscription{{ID: "streaming", Name: "Example Streaming",
+		PaidCents: 12345, Payments: 14, FirstPaidOn: "2025-01-15", LastPaidOn: "2026-03-15",
+		CurrentRateCents: 899, Active: true}}
+	if err := Validate(model); err != nil {
+		t.Fatalf("valid subscription rejected: %v", err)
+	}
+	// A subscription id clashing with a purchase id is rejected.
+	model.Purchases = []Purchase{{ID: "streaming", Name: "Example Car", TotalCents: 1000,
+		PaidCents: 0, RemainingCents: 1000, ProgressBps: 0}}
+	if err := Validate(model); err == nil {
+		t.Fatal("id clash across purchases/subscriptions accepted")
+	}
+	// Progress fields on a subscription are unknown fields: strict decode
+	// rejects them outright.
+	doc := `{"schemaVersion":1,"kind":"finance.read-model","generatedAt":"2026-04-01T06:00:00Z",` +
+		`"source":{"generation":1,"manifestSha256":"` + strings.Repeat("0", 64) + `","pipelineCommit":"test"},` +
+		`"currency":"EUR","months":[],"subscriptions":[{"id":"s","name":"S","paidCents":1,"payments":1,"active":true,"totalCents":100}]}`
+	if _, err := Decode(strings.NewReader(doc)); err == nil {
+		t.Fatal("subscription with totalCents accepted")
+	}
+}

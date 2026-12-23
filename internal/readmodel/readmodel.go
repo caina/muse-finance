@@ -31,13 +31,14 @@ var (
 
 // Model is the whole document.
 type Model struct {
-	SchemaVersion int        `json:"schemaVersion"`
-	Kind          string     `json:"kind"`
-	GeneratedAt   string     `json:"generatedAt"`
-	Source        Source     `json:"source"`
-	Currency      string     `json:"currency"`
-	Months        []Month    `json:"months"`
-	Purchases     []Purchase `json:"purchases,omitempty"`
+	SchemaVersion int            `json:"schemaVersion"`
+	Kind          string         `json:"kind"`
+	GeneratedAt   string         `json:"generatedAt"`
+	Source        Source         `json:"source"`
+	Currency      string         `json:"currency"`
+	Months        []Month        `json:"months"`
+	Purchases     []Purchase     `json:"purchases,omitempty"`
+	Subscriptions []Subscription `json:"subscriptions,omitempty"`
 }
 
 // Purchase is a long-term thing being paid off: the full price, what has been
@@ -58,6 +59,23 @@ type Purchase struct {
 	StartedOn      string `json:"startedOn,omitempty"`
 	LastPaidOn     string `json:"lastPaidOn,omitempty"`
 	Note           string `json:"note,omitempty"`
+}
+
+// Subscription is an open-ended recurring payment: no total, no remaining,
+// no progress — only what it has cost so far. Declaring a total for one is a
+// validation error (strict decoding rejects the unknown field): a
+// subscription with progress is a purchase declared in the wrong list.
+type Subscription struct {
+	ID               string `json:"id"`
+	Name             string `json:"name"`
+	PaidCents        int64  `json:"paidCents"`
+	Payments         int    `json:"payments"`
+	FirstPaidOn      string `json:"firstPaidOn,omitempty"`
+	LastPaidOn       string `json:"lastPaidOn,omitempty"`
+	CurrentRateCents int64  `json:"currentRateCents,omitempty"`
+	Active           bool   `json:"active"`
+	StartedOn        string `json:"startedOn,omitempty"`
+	Note             string `json:"note,omitempty"`
 }
 
 // Source stamps every figure with the canonical generation it came from, so a
@@ -520,6 +538,33 @@ func Validate(m Model) error {
 		}
 		if purchase.ProgressBps != wantBps {
 			return fmt.Errorf("purchases[%d] progressBps is %d, want %d", i, purchase.ProgressBps, wantBps)
+		}
+	}
+
+	for i, sub := range m.Subscriptions {
+		if sub.ID == "" || sub.Name == "" {
+			return fmt.Errorf("subscriptions[%d] has an empty id or name", i)
+		}
+		if purchaseIDs[sub.ID] {
+			return fmt.Errorf("subscriptions[%d] id %q appears twice", i, sub.ID)
+		}
+		purchaseIDs[sub.ID] = true
+		if sub.PaidCents < 0 {
+			return fmt.Errorf("subscriptions[%d] paidCents is negative", i)
+		}
+		if sub.Payments < 0 {
+			return fmt.Errorf("subscriptions[%d] payments is negative", i)
+		}
+		if sub.CurrentRateCents < 0 {
+			return fmt.Errorf("subscriptions[%d] currentRateCents is negative", i)
+		}
+		for _, date := range []string{sub.FirstPaidOn, sub.LastPaidOn} {
+			if date != "" && !datePattern.MatchString(date) {
+				return fmt.Errorf("subscriptions[%d] date %q is not YYYY-MM-DD", i, date)
+			}
+		}
+		if sub.FirstPaidOn != "" && sub.LastPaidOn != "" && sub.FirstPaidOn > sub.LastPaidOn {
+			return fmt.Errorf("subscriptions[%d] firstPaidOn is after lastPaidOn", i)
 		}
 	}
 

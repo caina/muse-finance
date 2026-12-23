@@ -115,6 +115,35 @@ The balloon changes no computed figure; it only tells the renderer how much
 of the tail is one lump (the yellow final segment on the Installments bar,
 `docs/space-build-request.md`).
 
+## Subscriptions
+
+A top-level `subscriptions[]`, optional. Open-ended recurring payments: no
+total, no remaining, no progress — only what each has cost so far. Same
+declared file and matcher as purchases (plus `merchantPrefixes`, any-of,
+for statement names with a varying suffix).
+
+```json
+"subscriptions": [
+  { "id": "streaming", "name": "Example Streaming", "paidCents": 12345,
+    "payments": 14, "firstPaidOn": "2025-02-15", "lastPaidOn": "2026-03-15",
+    "currentRateCents": 899, "active": true }
+]
+```
+
+| Field | Rule |
+|---|---|
+| `subscriptions[].id` / `name` | non-empty; id unique across both lists |
+| `subscriptions[].paidCents` | integer cents, ≥ 0. Sum of matched rows, refunds net. |
+| `subscriptions[].payments` | matched ledger rows |
+| `subscriptions[].firstPaidOn` / `lastPaidOn` | optional `YYYY-MM-DD`, first ≤ last |
+| `subscriptions[].currentRateCents` | optional; latest amount when cadence is monthly |
+| `subscriptions[].active` | inferred from last-payment age vs detected cadence |
+| `subscriptions[].startedOn` / `note` | optional |
+
+Strict decoding rejects `totalCents`/`remainingCents`/`progressBps` on a
+subscription outright — that is a purchase declared in the wrong list.
+Order: active first by total descending, paused last.
+
 ## Definitions
 
 These are the definitions the SQL implements; if the SQL changes, this

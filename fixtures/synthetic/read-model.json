@@ -1860,5 +1860,36 @@
       "lastPaidOn": "2026-03-25",
       "note": "Financed, one instalment a month"
     }
+  ],
+  "subscriptions": [
+    {
+      "id": "streaming",
+      "name": "Example Streaming",
+      "paidCents": 12345,
+      "payments": 14,
+      "firstPaidOn": "2025-02-15",
+      "lastPaidOn": "2026-03-15",
+      "currentRateCents": 899,
+      "active": true
+    },
+    {
+      "id": "music",
+      "name": "Example Music",
+      "paidCents": 35964,
+      "payments": 36,
+      "firstPaidOn": "2023-04-10",
+      "lastPaidOn": "2026-03-10",
+      "currentRateCents": 999,
+      "active": true
+    },
+    {
+      "id": "news",
+      "name": "Example News",
+      "paidCents": 4788,
+      "payments": 12,
+      "firstPaidOn": "2024-01-10",
+      "lastPaidOn": "2024-12-10",
+      "active": false
+    }
   ]
 }

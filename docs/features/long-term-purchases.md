@@ -1,8 +1,8 @@
 # Long-term purchases — paying off a big thing over time
 
 Status: implemented 2026-12-21 pipeline/prototype; Installments card in the
-real Space 2026-12-23. Subscriptions section proposed 2026-12-23, frames
-first, not implemented. Synthetic example only.
+real Space 2026-12-23. Subscriptions section implemented 2026-12-23
+(frames approved same day). Synthetic example only.
 
 ## Problem
 
@@ -99,7 +99,7 @@ See `docs/space-build-request.md` for the card spec.
   fixture and the tests.
 - `prototype/` — the Installments card, yellow balloon segment included.
 
-## Subscriptions — open-ended, total spent so far (proposed)
+## Subscriptions — open-ended, total spent so far
 
 A subscription is the opposite shape: no total, no remaining, no balloon,
 no finish line. The question is simply **how much has this cost me so far?**
@@ -108,7 +108,9 @@ declared matcher over ledger rows — minus the progress.
 
 - **Second declaration type.** Same private file, a `subscriptions[]` list:
   `id`, `name`, matcher (category slug and/or merchant, same rules as
-  purchases), optional `startedOn` and `note`. No `totalCents` — declaring
+  purchases), optional `startedOn` and `note`. The matcher also accepts
+  `merchantPrefixes` (any-of, case-insensitive) for statement names that
+  carry a varying per-charge suffix. No `totalCents` — declaring
   one is a validation error, not a cap. Unknown fields rejected, ids unique
   across both lists.
 - **Computed, nothing declared.** `paidCents` (sum of matched rows, refunds

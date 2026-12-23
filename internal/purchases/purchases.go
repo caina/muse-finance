@@ -13,7 +13,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
+	"time"
 
 	"github.com/caina/muse-finance/internal/readmodel"
 )
@@ -21,7 +23,22 @@ import (
 // Config is the declared file. It holds financial data and never enters the
 // repository.
 type Config struct {
-	Purchases []Purchase `json:"purchases"`
+	Purchases     []Purchase     `json:"purchases"`
+	Subscriptions []Subscription `json:"subscriptions,omitempty"`
+}
+
+// Subscription is an open-ended recurring payment declared in the same file:
+// no total, no remaining — only the matcher that finds its payments.
+// MerchantPrefixes matches any-of, case-insensitively, for statement names
+// that carry a varying suffix (a shop name plus a per-charge code).
+type Subscription struct {
+	ID               string   `json:"id"`
+	Name             string   `json:"name"`
+	Category         string   `json:"category,omitempty"`
+	Merchant         string   `json:"merchant,omitempty"`
+	MerchantPrefixes []string `json:"merchantPrefixes,omitempty"`
+	StartedOn        string   `json:"startedOn,omitempty"`
+	Note             string   `json:"note,omitempty"`
 }
 
 // Purchase is one thing being paid off, with the two ways its payments are
@@ -74,6 +91,24 @@ func Load(path string) (Config, error) {
 		}
 		if purchase.Category == "" && purchase.Merchant == "" {
 			return Config{}, fmt.Errorf("%s: purchases[%d] needs a category or a merchant to recognise payments", path, i)
+		}
+	}
+
+	for i, sub := range config.Subscriptions {
+		if sub.ID == "" || sub.Name == "" {
+			return Config{}, fmt.Errorf("%s: subscriptions[%d] has an empty id or name", path, i)
+		}
+		if seen[sub.ID] {
+			return Config{}, fmt.Errorf("%s: id %q appears twice", path, sub.ID)
+		}
+		seen[sub.ID] = true
+		if sub.Category == "" && sub.Merchant == "" && len(sub.MerchantPrefixes) == 0 {
+			return Config{}, fmt.Errorf("%s: subscriptions[%d] needs a category or a merchant to recognise payments", path, i)
+		}
+		for _, prefix := range sub.MerchantPrefixes {
+			if strings.TrimSpace(prefix) == "" {
+				return Config{}, fmt.Errorf("%s: subscriptions[%d] has an empty merchant prefix", path, i)
+			}
 		}
 	}
 
@@ -133,13 +168,29 @@ func Compute(config Config, rows []readmodel.ExpenseRow) []readmodel.Purchase {
 }
 
 func matches(purchase Purchase, row readmodel.ExpenseRow) bool {
-	if purchase.Merchant != "" && !strings.EqualFold(row.Merchant, purchase.Merchant) {
+	return matchRow(purchase.Category, purchase.Merchant, nil, row)
+}
+
+func matchRow(category, merchant string, prefixes []string, row readmodel.ExpenseRow) bool {
+	if merchant != "" && !strings.EqualFold(row.Merchant, merchant) {
 		return false
 	}
-	if purchase.Category != "" {
+	if len(prefixes) > 0 {
+		found := false
+		for _, prefix := range prefixes {
+			if len(row.Merchant) >= len(prefix) && strings.EqualFold(row.Merchant[:len(prefix)], prefix) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	if category != "" {
 		found := false
 		for _, slug := range strings.Split(row.CategoryPath, "\x1f") {
-			if slug == purchase.Category {
+			if slug == category {
 				found = true
 				break
 			}
@@ -149,4 +200,97 @@ func matches(purchase Purchase, row readmodel.ExpenseRow) bool {
 		}
 	}
 	return true
+}
+
+// ComputeSubscriptions totals each subscription's payments so far. There is
+// no denominator, so no progress: paid, count, first/last, a current rate
+// when detectable, and active inferred from how long ago the last payment
+// was relative to the detected cadence. Order: active first by total
+// descending, paused last.
+func ComputeSubscriptions(config Config, rows []readmodel.ExpenseRow, asOf time.Time) []readmodel.Subscription {
+	out := make([]readmodel.Subscription, 0, len(config.Subscriptions))
+
+	for _, sub := range config.Subscriptions {
+		var matched []readmodel.ExpenseRow
+		for _, row := range rows {
+			if matchRow(sub.Category, sub.Merchant, sub.MerchantPrefixes, row) {
+				matched = append(matched, row)
+			}
+		}
+		sort.Slice(matched, func(i, j int) bool { return matched[i].Date < matched[j].Date })
+
+		var paid int64
+		for _, row := range matched {
+			paid += -row.AmountCents
+		}
+		if paid < 0 {
+			paid = 0
+		}
+
+		entry := readmodel.Subscription{
+			ID: sub.ID, Name: sub.Name, PaidCents: paid,
+			Payments: len(matched), StartedOn: sub.StartedOn, Note: sub.Note,
+		}
+		if len(matched) > 0 {
+			entry.FirstPaidOn = matched[0].Date
+			entry.LastPaidOn = matched[len(matched)-1].Date
+			entry.CurrentRateCents, entry.Active = rateAndActive(matched, asOf)
+		}
+		out = append(out, entry)
+	}
+
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Active != out[j].Active {
+			return out[i].Active
+		}
+		return out[i].PaidCents > out[j].PaidCents
+	})
+	return out
+}
+
+// rateAndActive detects cadence from the median gap between payments.
+// Current rate is the latest payment amount only when the last two agree
+// on a monthly cadence — a one-off promo month must not pose as the rate,
+// and a price rise shows once it repeats. Active means
+// the last payment is within ~45 days for a monthly cadence, scaled by the
+// detected cadence (1.5x), so an annual plan is not paused after a month.
+func rateAndActive(matched []readmodel.ExpenseRow, asOf time.Time) (int64, bool) {
+	dates := make([]time.Time, 0, len(matched))
+	for _, row := range matched {
+		if d, err := time.Parse("2006-01-02", row.Date); err == nil {
+			dates = append(dates, d)
+		}
+	}
+	if len(dates) == 0 {
+		return 0, false
+	}
+	last := dates[len(dates)-1]
+
+	cadenceDays := 30.0
+	if len(dates) > 1 {
+		gaps := make([]float64, 0, len(dates)-1)
+		for i := 1; i < len(dates); i++ {
+			gaps = append(gaps, dates[i].Sub(dates[i-1]).Hours()/24)
+		}
+		sort.Float64s(gaps)
+		cadenceDays = gaps[len(gaps)/2]
+		if cadenceDays <= 0 {
+			cadenceDays = 30
+		}
+	}
+
+	var rate int64
+	latest := -matched[len(matched)-1].AmountCents
+	monthly := cadenceDays >= 25 && cadenceDays <= 35
+	agree := len(matched) > 1 && matched[len(matched)-1].AmountCents == matched[len(matched)-2].AmountCents
+	if latest > 0 && monthly && agree {
+		rate = latest
+	}
+
+	window := 45.0
+	if scaled := cadenceDays * 1.5; scaled > window {
+		window = scaled
+	}
+	ageDays := asOf.Sub(last).Hours() / 24
+	return rate, ageDays <= window
 }

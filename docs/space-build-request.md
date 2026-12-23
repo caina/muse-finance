@@ -472,5 +472,14 @@ subtitle under the title:
   `totalCents - paidCents` and includes the unpaid balloon: the balloon is
   part of the total, not an extra amount owed on top of it, so nothing in
   the row adds it twice;
-- an empty state "No installments tracked yet" when the section is
+- an empty state "No installments tracked yet" when both sections are
   missing or empty.
+
+Subscriptions (2026-12-23, frames approved, implemented): under the
+purchases, a small `Subscriptions` section label, then one row per
+`subscriptions[]` entry — name left, total spent (`paidCents`)
+right-aligned, muted line `N payments · since <month> · last <date>` plus
+`· <rate>/mo` when `currentRateCents` is present and `· paused` when
+`active` is false. **No progress bar, no percent** — a subscription has no
+denominator. Paused rows are muted and sort last (the pipeline orders
+them). Either section may be empty; the card hides only when both are.

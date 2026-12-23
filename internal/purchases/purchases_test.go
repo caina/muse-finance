@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/caina/muse-finance/internal/readmodel"
 )
@@ -142,5 +143,72 @@ func TestComputeRequiresEveryMatcher(t *testing.T) {
 	}
 	if out := Compute(config, rows); out[0].Payments != 0 {
 		t.Fatalf("a row matching only one matcher was counted: %+v", out[0])
+	}
+}
+
+func TestLoadSubscriptions(t *testing.T) {
+	path := write(t, `{"subscriptions":[{"id":"streaming","name":"Example Streaming","merchantPrefixes":["Example Streaming*","EXAMPLE STREAM"]}]}`)
+	config, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(config.Subscriptions) != 1 {
+		t.Fatalf("subscriptions = %+v", config.Subscriptions)
+	}
+	cases := map[string]string{
+		"total declared": `{"subscriptions":[{"id":"s","name":"S","totalCents":1000,"merchant":"M"}]}`,
+		"progress field": `{"subscriptions":[{"id":"s","name":"S","progressBps":10,"merchant":"M"}]}`,
+		"no matcher":     `{"subscriptions":[{"id":"s","name":"S"}]}`,
+		"empty prefix":   `{"subscriptions":[{"id":"s","name":"S","merchantPrefixes":[""]}]}`,
+		"id clash":       `{"purchases":[{"id":"x","name":"X","totalCents":1,"merchant":"M"}],"subscriptions":[{"id":"x","name":"S","merchant":"M"}]}`,
+		"unknown field":  `{"subscriptions":[{"id":"s","name":"S","merchant":"M","colour":"red"}]}`,
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := Load(write(t, body)); err == nil {
+				t.Fatal("invalid config accepted")
+			}
+		})
+	}
+}
+
+func TestComputeSubscriptions(t *testing.T) {
+	config := Config{Subscriptions: []Subscription{
+		{ID: "streaming", Name: "Example Streaming", MerchantPrefixes: []string{"Example Streaming*", "EXAMPLE STREAM"}},
+		{ID: "news", Name: "Example News", Merchant: "Example News GmbH"},
+	}}
+	rows := []readmodel.ExpenseRow{
+		{Date: "2026-01-15", Merchant: "Example Streaming*ABC123", AmountCents: -899},
+		{Date: "2026-02-15", Merchant: "EXAMPLE STREAM DE*XYZ", AmountCents: -899},
+		{Date: "2026-03-15", Merchant: "Example Streaming*DEF456", AmountCents: -999},
+		// Refund nets against the total.
+		{Date: "2026-03-16", Merchant: "Example Streaming*DEF456", AmountCents: 999},
+		{Date: "2026-03-20", Merchant: "Example Streaming*GHI789", AmountCents: -999},
+		{Date: "2026-04-20", Merchant: "Example Streaming*JKL012", AmountCents: -999},
+		{Date: "2025-01-10", Merchant: "Example News GmbH", AmountCents: -499},
+		{Date: "2025-02-10", Merchant: "Example News GmbH", AmountCents: -499},
+		{Date: "2026-03-21", Merchant: "Other Shop", AmountCents: -500},
+	}
+	asOf, _ := time.Parse("2006-01-02", "2026-04-25")
+	out := ComputeSubscriptions(config, rows, asOf)
+	if len(out) != 2 {
+		t.Fatalf("subscriptions = %d", len(out))
+	}
+	// Active first, paused last.
+	streaming, news := out[0], out[1]
+	if streaming.ID != "streaming" || !streaming.Active {
+		t.Fatalf("first = %+v", streaming)
+	}
+	if streaming.PaidCents != 3796 || streaming.Payments != 6 {
+		t.Fatalf("streaming paid/payments = %d/%d, want 3796/6", streaming.PaidCents, streaming.Payments)
+	}
+	if streaming.FirstPaidOn != "2026-01-15" || streaming.LastPaidOn != "2026-04-20" {
+		t.Fatalf("streaming dates = %q..%q", streaming.FirstPaidOn, streaming.LastPaidOn)
+	}
+	if streaming.CurrentRateCents != 999 {
+		t.Fatalf("rate = %d, want 999 (price rise shows as new rate)", streaming.CurrentRateCents)
+	}
+	if news.Active {
+		t.Fatalf("news should be paused: %+v", news)
 	}
 }

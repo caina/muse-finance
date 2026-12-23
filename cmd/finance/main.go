@@ -21,6 +21,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/caina/muse-finance/internal/bank"
 	"github.com/caina/muse-finance/internal/dedupe"
@@ -154,6 +155,7 @@ func build(args []string) error {
 			return err
 		}
 		model.Purchases = purchases.Compute(config, expenses)
+		model.Subscriptions = purchases.ComputeSubscriptions(config, expenses, time.Now())
 	}
 
 	if err := readmodel.Validate(model); err != nil {

@@ -9,5 +9,21 @@
       "startedOn": "2025-10",
       "note": "Financed, one instalment a month"
     }
+  ],
+  "subscriptions": [
+    {
+      "id": "streaming",
+      "name": "Example Streaming",
+      "merchantPrefixes": [
+        "Example Streaming*"
+      ],
+      "note": "Monthly plan"
+    },
+    {
+      "id": "news",
+      "name": "Example News",
+      "merchant": "Example News GmbH",
+      "note": "Paused example"
+    }
   ]
 }
