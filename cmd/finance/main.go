@@ -77,7 +77,7 @@ func usage() {
   finance export -db <duckdb file> [-generation 1] [-sql sql] [-out dist/export]
   finance chunks [-file dist/read-model.json] [-out dist/push] [-months-per-chunk 6]
   finance receipt -file receipt.json -db <duckdb file> [-apply]
-  finance bank -file statement.csv -db <duckdb file> [-apply]
+  finance bank -file statement.csv|statement.pdf -db <duckdb file> [-apply] [-account <name>]
   finance dedupe -db <duckdb file> [-apply]
 `)
 }
@@ -313,6 +313,7 @@ func runBank(args []string) error {
 	file := fs.String("file", "", "statement file from the bank")
 	db := fs.String("db", "", "DuckDB ledger to import into")
 	apply := fs.Bool("apply", false, "write the rows (default is a dry run)")
+	account := fs.String("account", "", "existing account name to import into (N26 PDF holder name may differ from the CSV account name)")
 
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -326,7 +327,7 @@ func runBank(args []string) error {
 		return err
 	}
 
-	report, err := bank.Import(*db, content, filepath.Base(*file), *apply)
+	report, err := bank.ImportAccount(*db, content, filepath.Base(*file), *apply, *account)
 	if err != nil {
 		return err
 	}

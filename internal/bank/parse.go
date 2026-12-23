@@ -83,7 +83,7 @@ func NewRegistry(parsers ...Parser) *Registry { return &Registry{parsers: parser
 
 // DefaultRegistry is the two CSV sources this pipeline knows.
 func DefaultRegistry() *Registry {
-	return NewRegistry(Volksbank{}, N26{})
+	return NewRegistry(Volksbank{}, N26{}, N26PDF{})
 }
 
 func (r *Registry) Detect(content []byte) (Parser, error) {
@@ -92,7 +92,7 @@ func (r *Registry) Detect(content []byte) (Parser, error) {
 			return parser, nil
 		}
 	}
-	return nil, errors.New("bank: the file is not a Volksbank or N26 CSV export")
+	return nil, errors.New("bank: the file is not a Volksbank CSV, N26 CSV or N26 balance-statement PDF")
 }
 
 func (r *Registry) Parse(content []byte) (ParseResult, error) {

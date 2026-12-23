@@ -21,6 +21,13 @@ type ProvisionalReceipt struct {
 	AmountCents int64
 	Store       string
 	RawExtra    string
+	// Confirmed receipts already absorbed their bank booking once; they
+	// stay in the match set so re-importing the same booking through a
+	// second source (CSV then PDF) drops it again instead of
+	// double-counting. They match only that exact recorded booking.
+	Confirmed        bool
+	BankBookedOn     string
+	BankCounterparty string
 }
 
 // receiptMatch pairs one bank row with the provisional receipt it
@@ -72,6 +79,10 @@ func matchReceiptDuplicates(rows []ParsedRow, receipts []ProvisionalReceipt) (ke
 func receiptMatchesRow(receipt ProvisionalReceipt, row ParsedRow) bool {
 	if receipt.AmountCents != row.AmountCents {
 		return false
+	}
+	if receipt.Confirmed {
+		return receipt.BankBookedOn == row.BookedOn &&
+			NormaliseText(receipt.BankCounterparty) == NormaliseText(row.Counterparty)
 	}
 	receiptDate, err := time.Parse("2006-01-02", receipt.BookedOn)
 	if err != nil {
@@ -161,7 +172,8 @@ func placeTokens(text string) []string {
 	return tokens
 }
 
-// loadProvisionalReceipts reads the unconfirmed receipt transactions.
+// loadProvisionalReceipts reads all receipt transactions, confirmed or
+// not (see ProvisionalReceipt.Confirmed).
 func loadProvisionalReceipts(dbPath string) ([]ProvisionalReceipt, error) {
 	var rows []struct {
 		ID          string `json:"id"`
@@ -181,24 +193,19 @@ func loadProvisionalReceipts(dbPath string) ([]ProvisionalReceipt, error) {
 
 	var receipts []ProvisionalReceipt
 	for _, row := range rows {
-		if extraConfirmed(row.RawExtra) {
-			continue
-		}
-		receipts = append(receipts, ProvisionalReceipt{
+		receipt := ProvisionalReceipt{
 			ID: row.ID, BookedOn: row.BookedOn, AmountCents: row.AmountCents,
 			Store: row.Store, RawExtra: row.RawExtra,
-		})
+		}
+		var extra map[string]any
+		if err := json.Unmarshal([]byte(row.RawExtra), &extra); err == nil {
+			receipt.Confirmed, _ = extra["confirmed"].(bool)
+			receipt.BankBookedOn, _ = extra["bankBookedOn"].(string)
+			receipt.BankCounterparty, _ = extra["bankCounterparty"].(string)
+		}
+		receipts = append(receipts, receipt)
 	}
 	return receipts, nil
-}
-
-func extraConfirmed(rawExtra string) bool {
-	var extra map[string]any
-	if err := json.Unmarshal([]byte(rawExtra), &extra); err != nil {
-		return false
-	}
-	confirmed, _ := extra["confirmed"].(bool)
-	return confirmed
 }
 
 // confirmReceipts marks matched provisional receipts confirmed, recording

@@ -100,3 +100,23 @@ func TestPlaceMatches(t *testing.T) {
 		}
 	}
 }
+
+func TestConfirmedReceiptAbsorbsExactReimportOnly(t *testing.T) {
+	receipts := []ProvisionalReceipt{{
+		ID: "r1", BookedOn: "2026-03-04", AmountCents: -2599,
+		Store: "Example Market Exampletown", Confirmed: true,
+		BankBookedOn: "2026-03-06", BankCounterparty: "EXAMPLE MARKET 7424",
+	}}
+	// Same booking via a second source: dropped again.
+	kept, matches := matchReceiptDuplicates(
+		[]ParsedRow{receiptRow("2026-03-06", -2599, "Example Market 7424")}, receipts)
+	if len(matches) != 1 || len(kept) != 0 {
+		t.Fatalf("exact reimport: kept %+v matches %+v", kept, matches)
+	}
+	// A genuinely new identical purchase on another day: kept.
+	kept, matches = matchReceiptDuplicates(
+		[]ParsedRow{receiptRow("2026-03-20", -2599, "EXAMPLE MARKET 7424")}, receipts)
+	if len(matches) != 0 || len(kept) != 1 {
+		t.Fatalf("new purchase: kept %+v matches %+v", kept, matches)
+	}
+}

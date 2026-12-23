@@ -36,7 +36,18 @@ type Report struct {
 // Import parses one statement file and, when apply is false, only reports what
 // it would do.
 func Import(dbPath string, content []byte, fileName string, apply bool) (Report, error) {
+	return ImportAccount(dbPath, content, fileName, apply, "")
+}
+
+// ImportAccount is Import with an account-name override: the N26 PDF names
+// the holder, the CSV names the account ("Account Name"), and the two need
+// not agree. The override is how a PDF import lands on the CSV account, so
+// dedup keys (which embed the account id) line up across both sources.
+func ImportAccount(dbPath string, content []byte, fileName string, apply bool, accountOverride string) (Report, error) {
 	parsed, err := DefaultRegistry().Parse(content)
+	if err == nil && accountOverride != "" {
+		parsed.Account.Name = accountOverride
+	}
 	if err != nil {
 		return Report{}, err
 	}
@@ -102,6 +113,30 @@ func Import(dbPath string, content []byte, fileName string, apply bool) (Report,
 		kept := parsed.Rows[:0]
 		for _, row := range parsed.Rows {
 			if ref := erefOf(row.Description); ref != "" && known[erefKey(ref, row.BookedOn, row.AmountCents)] {
+				report.Duplicates++
+				continue
+			}
+			kept = append(kept, row)
+		}
+		parsed.Rows = kept
+	}
+
+	// PDF/CSV overlap guard: a booking already held on this account with
+	// the same date, amount and normalised counterparty is a duplicate
+	// even if its dedup key differs (counterparty wrapped or truncated
+	// differently in the PDF). Multiset: each held row absorbs one
+	// incoming row, so two identical purchases still both survive when
+	// only one is held.
+	if found && parsed.Source == SourceN26PDF {
+		held, err := heldBookings(dbPath, accountID)
+		if err != nil {
+			return report, err
+		}
+		kept := parsed.Rows[:0]
+		for _, row := range parsed.Rows {
+			key := bookingKey(row)
+			if held[key] > 0 {
+				held[key]--
 				report.Duplicates++
 				continue
 			}
@@ -260,6 +295,16 @@ func findAccount(dbPath string, identity AccountIdentity) (id, name string, foun
 	if err := duckdb.Query(dbPath, query, &rows); err != nil {
 		return "", "", false, err
 	}
+	if len(rows) == 0 && identity.Ref != "" {
+		// The CSV account carries no IBAN ref, so a PDF (which does) must
+		// fall back to institution+name before creating a second account.
+		query = fmt.Sprintf(
+			`SELECT id, name FROM account WHERE institution = %s AND name = %s`,
+			quote(identity.Institution), quote(identity.Name))
+		if err := duckdb.Query(dbPath, query, &rows); err != nil {
+			return "", "", false, err
+		}
+	}
 	switch len(rows) {
 	case 0:
 		return "", "", false, nil
@@ -355,4 +400,34 @@ func newUUID() string {
 	raw[8] = (raw[8] & 0x3f) | 0x80
 
 	return fmt.Sprintf("%x-%x-%x-%x-%x", raw[0:4], raw[4:6], raw[6:8], raw[8:10], raw[10:16])
+}
+
+func bookingKey(row ParsedRow) string {
+	return row.BookedOn + "\x1f" + fmt.Sprint(row.AmountCents) + "\x1f" +
+		NormaliseText(row.Counterparty)
+}
+
+// heldBookings counts existing bookings per date+amount+counterparty.
+func heldBookings(dbPath, accountID string) (map[string]int, error) {
+	var rows []struct {
+		Counterparty string `json:"counterparty"`
+		BookedOn     string `json:"bookedOn"`
+		AmountCents  int64  `json:"amountCents"`
+	}
+	query := fmt.Sprintf(
+		`SELECT coalesce(raw_counterparty, '') AS counterparty,
+			strftime(booked_on, '%%Y-%%m-%%d') AS "bookedOn",
+			amount_cents AS "amountCents" FROM txn
+		 WHERE account_id = '%s'`, accountID)
+	if err := duckdb.Query(dbPath, query, &rows); err != nil {
+		return nil, err
+	}
+	held := map[string]int{}
+	for _, row := range rows {
+		held[bookingKey(ParsedRow{
+			BookedOn: row.BookedOn, AmountCents: row.AmountCents,
+			Counterparty: row.Counterparty,
+		})]++
+	}
+	return held, nil
 }

@@ -122,3 +122,26 @@ Categorisation rule (owner, 2026-12-18): Volksbank cash withdrawals are
 `pocket-money`, never fees. Markers: Buchungstext `Auszahlung girocard`,
 bank category `Bargeldauszahlungen`, description containing `girocard GA`,
 or counterparty `VOLKSBANK BRAWO EG` on the N26 statement (owner cache rule).
+
+## N26 monthly PDF statement
+
+The app offers a monthly balance statement as PDF; CSV is web-only. The
+PDF imports through the same command (source `n26_pdf`, text via
+`pdftotext -layout`, poppler-utils required):
+
+```sh
+go run ./cmd/finance bank -file statement.pdf -db ~/money.duckdb -account "<CSV account name>"
+```
+
+`-account` names the existing account exactly as the CSV "Account Name"
+does, because the PDF names the holders instead and dedup keys embed the
+account id. Description is the counterparty alone (the CSV Partner Name,
+Von/An prefix stripped on internal transfers), so the same booking
+dedupes across PDF and CSV; a date+amount+counterparty multiset guard
+additionally drops PDF rows already held. The statement prints no
+opening/closing balance, so the parser reconciles structurally: every
+transaction block must end in a Wertstellung line, counts must agree,
+and bookings must fall inside the stated period (printed balances, if
+they ever appear, must reconcile too). Layout validated against a real
+December 2026 statement on 2026-12-23; details in
+`internal/bank/n26pdf.go`.
