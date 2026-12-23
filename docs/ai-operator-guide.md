@@ -87,6 +87,10 @@ go run ./cmd/finance export -db <ledger> -out dist/export
 The `-purchases` declaration lives beside the ledger (private); include its
 computed `purchases[]`/`subscriptions[]` in one chunk's push args so the Installments card
 stays fresh (a push without it keeps the stored section, stale).
+Subscriptions billed through an app store/payment rail match at item level
+(`brand` and/or `noteContains` on the split, ANDed with the store merchant);
+an unidentified processor split is never guessed into a subscription total —
+identify it from its receipt first, then set brand/note on the split.
 Push each chunk via the Space `push_read_model` action
 `{generation, manifestSha256, chunkIndex, chunkCount, monthsFileBase64:{$file: months-NNN.json}}`
 where months-NNN.json is the `months` array extracted fresh from that

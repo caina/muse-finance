@@ -212,3 +212,61 @@ func TestComputeSubscriptions(t *testing.T) {
 		t.Fatalf("news should be paused: %+v", news)
 	}
 }
+
+// A subscription billed through an app store: the merchant is the store for
+// every service, so identity is the split's brand/note and the counted amount
+// is the split, not the whole aggregated charge.
+func TestComputeSubscriptionsItemLevel(t *testing.T) {
+	str := func(s string) *string { return &s }
+	config := Config{Subscriptions: []Subscription{
+		{ID: "language", Name: "Example Language", Merchant: "Example App Store", Brand: "Example Language"},
+		{ID: "music", Name: "Example Music", NoteContains: "example music"},
+	}}
+	rows := []readmodel.ExpenseRow{
+		// Aggregated charge split two ways: only the language split counts.
+		{Date: "2025-12-20", Merchant: "Example App Store", Brand: str("Example Language"), AmountCents: -8999},
+		{Date: "2025-12-20", Merchant: "Example App Store", Brand: str("Example Game"), AmountCents: -499},
+		// Same merchant, unidentified split: stays out.
+		{Date: "2026-06-20", Merchant: "Example App Store", AmountCents: -3741},
+		{Date: "2026-12-17", Merchant: "Example App Store", Brand: str("example language"), Note: str("Example Language (annual)"), AmountCents: -8999},
+		// Brand matches but merchant does not: AND semantics keep it out.
+		{Date: "2026-12-18", Merchant: "Other Store", Brand: str("Example Language"), AmountCents: -8999},
+		{Date: "2026-01-05", Merchant: "Example App Store", Note: str("Example Music monthly"), AmountCents: -1099},
+		{Date: "2026-02-05", Merchant: "Example App Store", Note: str("EXAMPLE MUSIC monthly"), AmountCents: -1099},
+	}
+	asOf, _ := time.Parse("2006-01-02", "2026-12-23")
+	out := ComputeSubscriptions(config, rows, asOf)
+	byID := map[string]readmodel.Subscription{}
+	for _, s := range out {
+		byID[s.ID] = s
+	}
+	language := byID["language"]
+	if language.PaidCents != 17998 || language.Payments != 2 {
+		t.Fatalf("language paid/payments = %d/%d, want 17998/2", language.PaidCents, language.Payments)
+	}
+	if !language.Active {
+		t.Fatalf("annual language plan should be active: %+v", language)
+	}
+	music := byID["music"]
+	if music.PaidCents != 2198 || music.Payments != 2 {
+		t.Fatalf("music paid/payments = %d/%d, want 2198/2", music.PaidCents, music.Payments)
+	}
+}
+
+func TestLoadSubscriptionsItemLevel(t *testing.T) {
+	path := write(t, `{"subscriptions":[{"id":"language","name":"Example Language","merchant":"Example App Store","brand":"Example Language"}]}`)
+	if _, err := Load(path); err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]string{
+		"blank brand":      `{"subscriptions":[{"id":"s","name":"S","brand":"  "}]}`,
+		"short note match": `{"subscriptions":[{"id":"s","name":"S","noteContains":"ab"}]}`,
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := Load(write(t, body)); err == nil {
+				t.Fatal("invalid config accepted")
+			}
+		})
+	}
+}

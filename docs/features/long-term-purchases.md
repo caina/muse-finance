@@ -110,7 +110,19 @@ declared matcher over ledger rows — minus the progress.
   `id`, `name`, matcher (category slug and/or merchant, same rules as
   purchases), optional `startedOn` and `note`. The matcher also accepts
   `merchantPrefixes` (any-of, case-insensitive) for statement names that
-  carry a varying per-charge suffix. No `totalCents` — declaring
+  carry a varying per-charge suffix.
+- **Item-level matcher (2026-12-23).** A subscription billed through an app
+  store or payment rail hides inside the processor's statement name: the
+  merchant is the store for every service, so merchant matching alone
+  either misses the service or swallows the store's other charges. The
+  matcher therefore also accepts `brand` (the expense split's brand,
+  case-insensitive) and `noteContains` (substring of the split's receipt
+  note, min 3 chars). All declared criteria must hold (AND) — typically
+  `merchant` = the store plus `brand` = the service. The counted amount is
+  the split's amount, never the whole aggregated transaction, and an
+  unidentified split (no brand/note) never matches: it stays uncounted
+  until a receipt identifies it, rather than being guessed into a total.
+  No `totalCents` — declaring
   one is a validation error, not a cap. Unknown fields rejected, ids unique
   across both lists.
 - **Computed, nothing declared.** `paidCents` (sum of matched rows, refunds

@@ -120,7 +120,10 @@ of the tail is one lump (the yellow final segment on the Installments bar,
 A top-level `subscriptions[]`, optional. Open-ended recurring payments: no
 total, no remaining, no progress — only what each has cost so far. Same
 declared file and matcher as purchases (plus `merchantPrefixes`, any-of,
-for statement names with a varying suffix).
+for statement names with a varying suffix, and item-level `brand` /
+`noteContains` for services billed through an app store or payment rail —
+the split's amount counts, never the whole aggregated charge, and
+unidentified splits never match).
 
 ```json
 "subscriptions": [

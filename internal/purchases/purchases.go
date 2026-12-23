@@ -31,12 +31,20 @@ type Config struct {
 // no total, no remaining — only the matcher that finds its payments.
 // MerchantPrefixes matches any-of, case-insensitively, for statement names
 // that carry a varying suffix (a shop name plus a per-charge code).
+// Brand and NoteContains match at item level, inside a processor's charge:
+// an app-store or payment-rail merchant aggregates many services into one
+// statement name, so the service identity lives on the expense split (its
+// brand, or the receipt note naming the item), not on the merchant. The
+// matched amount is the split's amount, never the whole transaction, so
+// other items in the same charge are not counted.
 type Subscription struct {
 	ID               string   `json:"id"`
 	Name             string   `json:"name"`
 	Category         string   `json:"category,omitempty"`
 	Merchant         string   `json:"merchant,omitempty"`
 	MerchantPrefixes []string `json:"merchantPrefixes,omitempty"`
+	Brand            string   `json:"brand,omitempty"`
+	NoteContains     string   `json:"noteContains,omitempty"`
 	StartedOn        string   `json:"startedOn,omitempty"`
 	Note             string   `json:"note,omitempty"`
 }
@@ -102,8 +110,15 @@ func Load(path string) (Config, error) {
 			return Config{}, fmt.Errorf("%s: id %q appears twice", path, sub.ID)
 		}
 		seen[sub.ID] = true
-		if sub.Category == "" && sub.Merchant == "" && len(sub.MerchantPrefixes) == 0 {
-			return Config{}, fmt.Errorf("%s: subscriptions[%d] needs a category or a merchant to recognise payments", path, i)
+		if sub.Category == "" && sub.Merchant == "" && len(sub.MerchantPrefixes) == 0 &&
+			sub.Brand == "" && sub.NoteContains == "" {
+			return Config{}, fmt.Errorf("%s: subscriptions[%d] needs a category, merchant, brand or noteContains to recognise payments", path, i)
+		}
+		if sub.Brand != "" && strings.TrimSpace(sub.Brand) == "" {
+			return Config{}, fmt.Errorf("%s: subscriptions[%d] has a blank brand", path, i)
+		}
+		if sub.NoteContains != "" && len(strings.TrimSpace(sub.NoteContains)) < 3 {
+			return Config{}, fmt.Errorf("%s: subscriptions[%d] noteContains %q is too short to identify an item", path, i, sub.NoteContains)
 		}
 		for _, prefix := range sub.MerchantPrefixes {
 			if strings.TrimSpace(prefix) == "" {
@@ -168,10 +183,24 @@ func Compute(config Config, rows []readmodel.ExpenseRow) []readmodel.Purchase {
 }
 
 func matches(purchase Purchase, row readmodel.ExpenseRow) bool {
-	return matchRow(purchase.Category, purchase.Merchant, nil, row)
+	return matchRow(purchase.Category, purchase.Merchant, nil, "", "", row)
 }
 
-func matchRow(category, merchant string, prefixes []string, row readmodel.ExpenseRow) bool {
+// matchRow requires every declared criterion to hold (AND). Brand compares
+// the split's brand case-insensitively; noteContains is a case-insensitive
+// substring of the split's receipt note. A row without brand/note never
+// matches those criteria, so an unidentified processor charge stays out.
+func matchRow(category, merchant string, prefixes []string, brand, noteContains string, row readmodel.ExpenseRow) bool {
+	if brand != "" {
+		if row.Brand == nil || !strings.EqualFold(strings.TrimSpace(*row.Brand), strings.TrimSpace(brand)) {
+			return false
+		}
+	}
+	if noteContains != "" {
+		if row.Note == nil || !strings.Contains(strings.ToLower(*row.Note), strings.ToLower(strings.TrimSpace(noteContains))) {
+			return false
+		}
+	}
 	if merchant != "" && !strings.EqualFold(row.Merchant, merchant) {
 		return false
 	}
@@ -213,7 +242,7 @@ func ComputeSubscriptions(config Config, rows []readmodel.ExpenseRow, asOf time.
 	for _, sub := range config.Subscriptions {
 		var matched []readmodel.ExpenseRow
 		for _, row := range rows {
-			if matchRow(sub.Category, sub.Merchant, sub.MerchantPrefixes, row) {
+			if matchRow(sub.Category, sub.Merchant, sub.MerchantPrefixes, sub.Brand, sub.NoteContains, row) {
 				matched = append(matched, row)
 			}
 		}
