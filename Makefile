@@ -43,6 +43,7 @@ check:
 	go vet ./...
 	go test ./...
 	node --check prototype/app.js
+	node prototype/bars-geometry.test.js
 
 build:
 	go build -o dist/finance ./cmd/finance

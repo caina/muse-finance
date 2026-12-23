@@ -120,6 +120,15 @@ read-model field is rejected until the Space is rebuilt to accept it.
 - Approval before booking/buying/sending/pushing/sharing; parked decisions
   stay parked. No image/video generation unless explicitly asked (costly).
 
+## Chart geometry guard
+
+Income vs spending bar groups must centre on their month labels (owner bug
+2026-12-23: groups rendered one month left, overlapping neighbours).
+`node prototype/bars-geometry.test.js` asserts group centre == label centre,
+no overlap, 6 groups / 6 labels on synthetic data; it runs in `make check`.
+The Space chart must keep the same invariant — verify alignment in the
+rendered Space (mobile + desktop) after any chart change.
+
 ## Push route
 
 `gh` may not be logged in on the agent machine; pushes go through the

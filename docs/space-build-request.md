@@ -255,7 +255,9 @@ the feature set.
     is hover-only (axis, legend and Monthly summary carry the totals).
     It is a bar chart: vertical bars growing from a shared baseline. Not a
     line, area, stacked or cumulative chart, not a sparkline, and not a
-    list of numbers.
+    list of numbers. Each month's bar pair is centred on its month label
+    and groups never overlap (regression guard:
+    `prototype/bars-geometry.test.js`).
   - **Monthly summary** (the single home of the month's totals; no
     separate totals cards anywhere): Income in green with its origin list
     beneath it (source left, green +amount right, largest first),
