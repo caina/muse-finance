@@ -443,10 +443,9 @@ and **Shopping** — each comparing this month with the last.
 
 ## Installments (2026-12-21)
 
-Status: **design-review pending — frames/spec only, not yet in the real
-Space.** The pipeline, read model and prototype carry this already; the
-Space build waits for the owner to approve the frames. Do not ship it into
-the live Space on the strength of this section alone.
+Status: **implemented in the real Space 2026-12-23** (owner approved the
+frames 2026-12-21 and asked to implement 2026-12-23). The pipeline, read
+model, prototype and Space all carry this.
 
 An **Installments** card lists the long-term purchases from `purchases[]`,
 one row each, on both layouts. The card title is exactly "Installments"

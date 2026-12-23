@@ -79,11 +79,14 @@ new imported or something failed; silent otherwise.
 ### 4. Rebuild + push the dashboard (after ANY ledger change)
 ```
 SHA=$(sha256sum <ledger> | cut -d' ' -f1)
-go run ./cmd/finance build -db <ledger> -manifest-sha $SHA -generation N+1 -out dist/read-model.json
+go run ./cmd/finance build -db <ledger> -manifest-sha $SHA -generation N+1 -purchases <private purchases.json> -out dist/read-model.json
 go run ./cmd/finance verify -file dist/read-model.json
 go run ./cmd/finance chunks -file dist/read-model.json -out dist/pushN -months-per-chunk 6
 go run ./cmd/finance export -db <ledger> -out dist/export
 ```
+The `-purchases` declaration lives beside the ledger (private); include its
+computed `purchases[]` in one chunk's push args so the Installments card
+stays fresh (a push without it keeps the stored section, stale).
 Push each chunk via the Space `push_read_model` action
 `{generation, manifestSha256, chunkIndex, chunkCount, monthsFileBase64:{$file: months-NNN.json}}`
 where months-NNN.json is the `months` array extracted fresh from that

@@ -1,7 +1,8 @@
 # Long-term purchases — paying off a big thing over time
 
-Status: implemented 2026-12-21. The pipeline emits it, the read model carries
-it, the prototype renders it. Synthetic example only.
+Status: implemented 2026-12-21 pipeline/prototype; Installments card in the
+real Space 2026-12-23. Subscriptions section proposed 2026-12-23, frames
+first, not implemented. Synthetic example only.
 
 ## Problem
 
@@ -87,8 +88,7 @@ segment anchored at the right end**, `balloonCents / totalCents` wide (capped
 at `remainingCents`, so it shrinks once payments reach into the balloon
 instead of overlapping the paid fill), with `· balloon <amount>` in the muted
 line. Percent and remaining stay over the whole total, balloon included.
-See `docs/space-build-request.md` — the card is design-review pending there
-(frames/spec first, not yet in the real Space).
+See `docs/space-build-request.md` for the card spec.
 
 ## Code
 
@@ -98,6 +98,58 @@ See `docs/space-build-request.md` — the card is design-review pending there
 - `fixtures/synthetic/purchases.json` — the invented example used by the
   fixture and the tests.
 - `prototype/` — the Installments card, yellow balloon segment included.
+
+## Subscriptions — open-ended, total spent so far (proposed)
+
+A subscription is the opposite shape: no total, no remaining, no balloon,
+no finish line. The question is simply **how much has this cost me so far?**
+It belongs on the same card because it is the same kind of object — a
+declared matcher over ledger rows — minus the progress.
+
+- **Second declaration type.** Same private file, a `subscriptions[]` list:
+  `id`, `name`, matcher (category slug and/or merchant, same rules as
+  purchases), optional `startedOn` and `note`. No `totalCents` — declaring
+  one is a validation error, not a cap. Unknown fields rejected, ids unique
+  across both lists.
+- **Computed, nothing declared.** `paidCents` (sum of matched rows, refunds
+  net), `payments`, `firstPaidOn`, `lastPaidOn`. `currentRateCents` is the
+  latest payment amount when the last two payments agree or the cadence is
+  monthly — a price rise shows as the new rate, not an average.
+  `active` is inferred: last payment within ~45 days for a monthly cadence
+  (scaled by detected cadence); older reads as paused/ended, shown muted,
+  never deleted — the accumulated total is the point.
+- **No bar.** A bar needs a denominator; inventing one (a year of payments?)
+  would lie. Rows are name, total spent, and a muted line:
+  `<total> total · N payments · since <month> · last <date>`, plus
+  `· <rate>/mo` when a current rate is detectable.
+
+```json
+{
+  "subscriptions": [
+    {
+      "id": "streaming",
+      "name": "Example Streaming",
+      "merchant": "Example Streaming GmbH",
+      "note": "Monthly plan"
+    }
+  ]
+}
+```
+
+### Card layout with subscriptions
+
+The **Installments** card gains a second section under the purchases:
+a small `Subscriptions` section label, then one row per subscription —
+name left, total spent right-aligned, muted detail line under. No progress
+bars, no percent. Purchases keep their bars above. Either section may be
+empty; the card hides only when both are. Order: purchases by remaining
+descending, subscriptions active first by total descending, paused last.
+
+Read model: top-level `subscriptions[]`, optional like `purchases[]`, fields
+`id`, `name`, `paidCents` (≥ 0), `payments`, `firstPaidOn`, `lastPaidOn`,
+optional `currentRateCents`, `active`, `startedOn`, `note`. Validation
+rejects a `totalCents`/`remainingCents`/`progressBps` field outright — a
+subscription with progress is a purchase declared in the wrong list.
 
 ## Limits, and the next step
 
