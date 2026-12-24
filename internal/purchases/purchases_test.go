@@ -270,3 +270,22 @@ func TestLoadSubscriptionsItemLevel(t *testing.T) {
 		})
 	}
 }
+
+// A receipt itemising one charge into plan lines is one payment of the
+// summed amount; provisional merchant name and bank rail name both match
+// via prefixes without double-counting.
+func TestComputeSubscriptionsSplitChargeIsOnePayment(t *testing.T) {
+	config := Config{Subscriptions: []Subscription{
+		{ID: "stream", Name: "Example Stream", MerchantPrefixes: []string{"PAYPAL *EXAMPLESTREAM", "ExampleStream"}},
+	}}
+	rows := []readmodel.ExpenseRow{
+		{TxnID: "a", Date: "2026-11-25", Merchant: "PAYPAL *EXAMPLESTREAM", AmountCents: -699},
+		{TxnID: "b", Date: "2026-12-24", Merchant: "ExampleStream", AmountCents: -699},
+		{TxnID: "b", Date: "2026-12-24", Merchant: "ExampleStream", AmountCents: -400},
+	}
+	asOf, _ := time.Parse("2006-01-02", "2026-12-24")
+	out := ComputeSubscriptions(config, rows, asOf)
+	if len(out) != 1 || out[0].PaidCents != 1798 || out[0].Payments != 2 || out[0].LastPaidOn != "2026-12-24" {
+		t.Fatalf("split charge = %+v, want paid 1798 payments 2", out)
+	}
+}

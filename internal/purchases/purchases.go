@@ -256,14 +256,15 @@ func ComputeSubscriptions(config Config, rows []readmodel.ExpenseRow, asOf time.
 			paid = 0
 		}
 
+		payments := groupPayments(matched)
 		entry := readmodel.Subscription{
 			ID: sub.ID, Name: sub.Name, PaidCents: paid,
-			Payments: len(matched), StartedOn: sub.StartedOn, Note: sub.Note,
+			Payments: len(payments), StartedOn: sub.StartedOn, Note: sub.Note,
 		}
-		if len(matched) > 0 {
-			entry.FirstPaidOn = matched[0].Date
-			entry.LastPaidOn = matched[len(matched)-1].Date
-			entry.CurrentRateCents, entry.Active = rateAndActive(matched, asOf)
+		if len(payments) > 0 {
+			entry.FirstPaidOn = payments[0].Date
+			entry.LastPaidOn = payments[len(payments)-1].Date
+			entry.CurrentRateCents, entry.Active = rateAndActive(payments, asOf)
 		}
 		out = append(out, entry)
 	}
@@ -274,6 +275,29 @@ func ComputeSubscriptions(config Config, rows []readmodel.ExpenseRow, asOf time.
 		}
 		return out[i].PaidCents > out[j].PaidCents
 	})
+	return out
+}
+
+// groupPayments collapses item splits of one charge into one payment:
+// a receipt itemising a plan into two lines is one payment of the summed
+// amount, not two payments. Rows without a transaction id group by
+// date+merchant.
+func groupPayments(matched []readmodel.ExpenseRow) []readmodel.ExpenseRow {
+	var out []readmodel.ExpenseRow
+	index := map[string]int{}
+	for _, row := range matched {
+		key := row.TxnID
+		if key == "" {
+			key = row.Date + "\x1f" + row.Merchant
+		}
+		if i, ok := index[key]; ok {
+			out[i].AmountCents += row.AmountCents
+			continue
+		}
+		index[key] = len(out)
+		out = append(out, row)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Date < out[j].Date })
 	return out
 }
 
